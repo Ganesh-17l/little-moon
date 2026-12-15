@@ -1,10 +1,12 @@
 .gateContainer {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 32px 20px;
-  background-color: var(--color-canvas);
+  background: var(--color-canvas-gradient);
+  overflow: hidden;
 }
 
 .loadingContainer {
@@ -14,19 +16,22 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
+  background: var(--color-canvas-gradient);
 }
 
 .spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid rgba(40, 43, 74, 0.12);
-  border-top-color: var(--color-midnight);
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgba(var(--sky-c4-rgb), 0.2);
+  border-top-color: var(--sky-c4);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .loadingText {
@@ -36,13 +41,20 @@
 }
 
 .loginCard {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 420px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  max-width: 430px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1.5px solid rgba(var(--sky-c4-rgb), 0.18);
   border-radius: var(--radius-xl);
-  padding: 36px 28px;
-  box-shadow: var(--shadow-md);
+  padding: 34px 28px;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    0 20px 56px rgba(var(--sky-c4-rgb), 0.14),
+    0 6px 18px rgba(var(--sky-c1-rgb), 0.05);
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -61,8 +73,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-midnight);
-  background: rgba(40, 43, 74, 0.08);
+  color: var(--sky-c3);
+  background: rgba(var(--sky-c6-rgb), 0.92);
+  border: 1px solid rgba(var(--sky-c4-rgb), 0.24);
   padding: 4px 12px;
   border-radius: var(--radius-full);
 }
@@ -71,7 +84,7 @@
   font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.035em;
-  color: var(--color-midnight);
+  color: var(--sky-c1);
   line-height: 1.1;
   margin-top: 4px;
 }
@@ -82,12 +95,14 @@
   line-height: 1.5;
 }
 
-/* Segmented Control */
+/* Frosted Sky Segmented Control */
 .segmentedControl {
   display: flex;
-  background: rgba(40, 43, 74, 0.07);
-  padding: 3px;
+  background: rgba(var(--sky-c6-rgb), 0.85);
+  border: 1px solid rgba(var(--sky-c4-rgb), 0.16);
+  padding: 4px;
   border-radius: var(--radius-full);
+  gap: 4px;
 }
 
 .segment {
@@ -96,15 +111,22 @@
   font-size: 13px;
   font-weight: 600;
   border-radius: var(--radius-full);
-  color: var(--color-text-secondary);
+  color: rgba(var(--sky-c1-rgb), 0.72);
   transition: all var(--transition-fast);
   text-align: center;
 }
 
+.segment:hover:not(.segmentActive) {
+  color: var(--sky-c3);
+  background: rgba(255, 255, 255, 0.55);
+}
+
 .segmentActive {
-  background: var(--color-surface);
-  color: var(--color-midnight);
-  box-shadow: 0 2px 6px rgba(40, 43, 74, 0.08);
+  background: linear-gradient(180deg, var(--sky-c4) 0%, var(--sky-c3) 100%);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 6px 14px -3px rgba(var(--sky-c4-rgb), 0.42);
 }
 
 .form {
@@ -122,7 +144,7 @@
 .label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--sky-c2);
   padding-left: 4px;
 }
 
@@ -135,25 +157,32 @@
 .inputIcon {
   position: absolute;
   left: 14px;
-  color: var(--color-text-tertiary);
+  color: rgba(var(--sky-c3-rgb), 0.68);
   pointer-events: none;
 }
 
 .input {
   width: 100%;
   padding: 13px 14px 13px 40px;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(var(--sky-c4-rgb), 0.2);
   border-radius: var(--radius-md);
   font-size: 14px;
-  color: var(--color-midnight);
+  color: var(--sky-c1);
   font-family: inherit;
   outline: none;
-  transition: border-color var(--transition-fast);
+  box-shadow: inset 0 1px 2px rgba(var(--sky-c4-rgb), 0.05);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+
+.input::placeholder {
+  color: rgba(var(--sky-c2-rgb), 0.42);
 }
 
 .input:focus {
-  border-color: var(--color-midnight);
+  background: #FFFFFF;
+  border-color: var(--sky-c4);
+  box-shadow: 0 0 0 3.5px rgba(var(--sky-c5-rgb), 0.35);
 }
 
 .quickChips {
@@ -167,56 +196,37 @@
 .chipLabel {
   font-size: 11.5px;
   color: var(--color-text-tertiary);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .chip {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--color-midnight);
-  background: rgba(40, 43, 74, 0.06);
-  border: 1px solid var(--color-border-subtle);
-  padding: 3px 10px;
+  color: var(--sky-c1);
+  background: rgba(var(--sky-c6-rgb), 0.9);
+  border: 1px solid rgba(var(--sky-c4-rgb), 0.22);
+  padding: 4px 12px;
   border-radius: var(--radius-full);
-  transition: background var(--transition-fast);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: all var(--transition-fast);
 }
 
-.chip:hover {
-  background: rgba(40, 43, 74, 0.12);
+.chip:hover,
+.chipSelected {
+  background: linear-gradient(180deg, var(--sky-c4) 0%, var(--sky-c3) 100%);
+  border-color: rgba(var(--sky-c5-rgb), 0.7);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -2px rgba(var(--sky-c4-rgb), 0.38);
 }
 
-.submitButton {
-  background: var(--color-midnight);
-  color: var(--color-vanilla);
-  font-weight: 600;
-  font-size: 14.5px;
-  padding: 14px 20px;
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
-  margin-top: 6px;
-}
-
-.submitButton:hover:not(:disabled) {
-  opacity: 0.92;
-  transform: scale(1.01);
-}
-
-.submitButton:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.submitButton:disabled {
-  opacity: 0.6;
+.submitWrapper {
+  margin-top: 8px;
 }
 
 .errorMessage {
-  background: rgba(220, 38, 38, 0.08);
-  border: 1px solid rgba(220, 38, 38, 0.2);
-  color: #DC2626;
+  background: rgba(255, 231, 234, 0.85);
+  border: 1px solid rgba(212, 25, 60, 0.25);
+  color: #8F001A;
   font-size: 12.5px;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
@@ -224,9 +234,9 @@
 }
 
 .successMessage {
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(16, 185, 129, 0.2);
-  color: #059669;
+  background: rgba(231, 251, 243, 0.9);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #064C39;
   font-size: 12.5px;
   padding: 10px 14px;
   border-radius: var(--radius-sm);

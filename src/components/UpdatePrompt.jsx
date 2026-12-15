@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { X, ArrowUpCircle } from 'lucide-react';
 import { onServiceWorkerUpdate, applyUpdate } from '../utils/serviceWorkerRegistration';
+import LiquidGlassButton from './LiquidGlassButton/LiquidGlassButton';
 import styles from './UpdatePrompt.module.css';
 
 const UpdatePrompt = () => {
@@ -42,15 +44,17 @@ const UpdatePrompt = () => {
       <div className={styles.promptCard} role="status" aria-live="polite">
         <span className={styles.titleText}>Update Available</span>
         <div className={styles.actionsSection}>
-          <button
-            type="button"
-            className={styles.updateButton}
+          <LiquidGlassButton
+            size="xs"
+            shader={false}
+            tone="solid"
+            label={isUpdating ? 'Updating…' : 'Update'}
+            showDivider={false}
+            icon={<ArrowUpCircle size={14} />}
             onClick={handleUpdate}
             disabled={isUpdating}
-            aria-label="Update to the latest version"
-          >
-            {isUpdating ? 'Updating…' : 'Update'}
-          </button>
+            ariaLabel="Update to the latest version"
+          />
           <button
             type="button"
             className={styles.dismissButton}
@@ -58,7 +62,7 @@ const UpdatePrompt = () => {
             aria-label="Dismiss update notification"
             title="Dismiss"
           >
-            ✕
+            <X size={14} />
           </button>
         </div>
       </div>

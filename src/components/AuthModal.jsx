@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, ArrowRight, ShieldCheck, X } from 'lucide-react';
+import { Mail, Lock, User, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import LiquidGlassButton from './LiquidGlassButton/LiquidGlassButton';
 import styles from './AuthModal.module.css';
 
 const AuthModal = ({ isOpen, onClose }) => {
@@ -59,14 +60,15 @@ const AuthModal = ({ isOpen, onClose }) => {
               {mode === 'signin' ? 'Account Authentication' : 'Create Account'}
             </h2>
           </div>
-          <button
-            type="button"
-            className={styles.closeButton}
+          <LiquidGlassButton
+            variant="circle"
+            size="xs"
+            shader={false}
             onClick={onClose}
-            aria-label="Close dialog"
+            ariaLabel="Close dialog"
           >
-            <X size={18} />
-          </button>
+            <X size={16} />
+          </LiquidGlassButton>
         </header>
 
         {/* Segmented Control */}
@@ -160,14 +162,15 @@ const AuthModal = ({ isOpen, onClose }) => {
             <span>Encrypted with PostgreSQL Row Level Security (RLS)</span>
           </div>
 
-          <button
-            type="submit"
-            className={styles.submitButton}
-            disabled={loading}
-          >
-            <span>{loading ? 'Authenticating…' : mode === 'signin' ? 'Continue' : 'Create Identity'}</span>
-            <ArrowRight size={16} />
-          </button>
+          <div className={styles.submitWrapper}>
+            <LiquidGlassButton
+              type="submit"
+              size="sm"
+              fullWidth
+              disabled={loading}
+              label={loading ? 'Authenticating…' : mode === 'signin' ? 'Continue' : 'Create Identity'}
+            />
+          </div>
         </form>
       </div>
     </div>

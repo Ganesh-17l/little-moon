@@ -1,8 +1,13 @@
 .container {
-  padding: 32px 20px 110px;
+  padding: 20px 20px 110px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
+}
+
+.topNavRow {
+  display: flex;
+  align-items: center;
 }
 
 .topHeader {
@@ -16,14 +21,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-text-tertiary);
+  color: var(--sky-c3);
 }
 
 .mainTitle {
   font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--color-midnight);
+  color: var(--sky-c1);
   line-height: 1.1;
 }
 
@@ -35,7 +40,7 @@
 
 .groupCaption {
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-text-tertiary);
@@ -43,11 +48,15 @@
 }
 
 .groupedList {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1.5px solid rgba(var(--sky-c4-rgb), 0.18);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    var(--shadow-sm);
 }
 
 .itemRow {
@@ -64,7 +73,7 @@
 }
 
 .itemRow:hover {
-  background: var(--color-surface-hover);
+  background: rgba(var(--sky-c6-rgb), 0.72);
 }
 
 .itemLeft {
@@ -76,7 +85,7 @@
 .itemTitle {
   font-size: 14.5px;
   font-weight: 600;
-  color: var(--color-midnight);
+  color: var(--sky-c1);
   letter-spacing: -0.01em;
 }
 
@@ -88,8 +97,8 @@
 
 .itemValue {
   font-size: 13px;
-  color: var(--color-text-secondary);
-  font-weight: 500;
+  color: var(--sky-c3);
+  font-weight: 600;
 }
 
 .badgeSuccess {
@@ -97,9 +106,10 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #10B981;
-  background: rgba(16, 185, 129, 0.1);
-  padding: 3px 8px;
+  color: #064C39;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 3px 9px;
   border-radius: var(--radius-full);
 }
 
@@ -108,9 +118,10 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--color-midnight);
-  background: rgba(40, 43, 74, 0.09);
-  padding: 3px 9px;
+  color: var(--sky-c3);
+  background: rgba(var(--sky-c6-rgb), 0.95);
+  border: 1px solid rgba(var(--sky-c4-rgb), 0.25);
+  padding: 3px 10px;
   border-radius: var(--radius-full);
 }
 
@@ -128,7 +139,7 @@
 }
 
 .actionRowButton:hover {
-  background: var(--color-surface-hover);
+  background: rgba(var(--sky-c6-rgb), 0.8);
 }
 
 .dangerButton {
@@ -141,20 +152,149 @@
   cursor: pointer;
   border: none;
   text-align: left;
+  transition: background var(--transition-fast);
 }
 
 .dangerButton:hover {
-  background: var(--color-surface-hover);
+  background: rgba(255, 231, 234, 0.65);
 }
 
 .dangerTitle {
   font-size: 14.5px;
   font-weight: 600;
-  color: #DC2626;
+  color: #D4193C;
 }
 
 .dangerSubtitle {
   font-size: 12px;
   color: var(--color-text-secondary);
   margin-top: 1px;
+}
+
+.groupHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toastBadge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #064C39;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 10px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  border-radius: var(--radius-full);
+}
+
+.formRow {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.formLabelWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.formLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sky-c1);
+}
+
+.formHelp {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.formInput,
+.formTextarea,
+.formSelect {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(var(--sky-c4-rgb), 0.2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: var(--sky-c1);
+  outline: none;
+  font-family: inherit;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.formTextarea {
+  resize: vertical;
+  line-height: 1.45;
+  font-size: 13px;
+}
+
+.formSelect {
+  cursor: pointer;
+}
+
+.formInput:focus,
+.formTextarea:focus,
+.formSelect:focus {
+  border-color: var(--sky-c4);
+  box-shadow: 0 0 0 3px rgba(var(--sky-c5-rgb), 0.32);
+}
+
+.toneGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 540px) {
+  .toneGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.toneCard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(var(--sky-c4-rgb), 0.18);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: all var(--transition-fast);
+}
+
+.toneCard:hover {
+  background: rgba(var(--sky-c6-rgb), 0.92);
+  border-color: rgba(var(--sky-c4-rgb), 0.38);
+}
+
+.toneCardActive {
+  background: linear-gradient(135deg, rgba(var(--sky-c4-rgb), 0.14) 0%, rgba(var(--sky-c5-rgb), 0.22) 100%) !important;
+  border-color: var(--sky-c4) !important;
+  box-shadow: 0 0 0 1px var(--sky-c4), 0 6px 16px -4px rgba(var(--sky-c4-rgb), 0.22);
+}
+
+.toneLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sky-c1);
+}
+
+.toneDesc {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+.resetButtonWrap {
+  padding: 14px 18px;
+  background: rgba(var(--sky-c6-rgb), 0.35);
 }

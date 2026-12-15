@@ -1,0 +1,136 @@
+.markdownContainer {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: inherit;
+  word-break: break-word;
+}
+
+.paragraph {
+  margin-bottom: 0.65rem;
+  color: inherit;
+}
+
+.paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.bulletList,
+.numberedList {
+  margin: 0.4rem 0 0.65rem 1.25rem;
+  padding: 0;
+}
+
+.bulletList li,
+.numberedList li {
+  margin-bottom: 0.25rem;
+}
+
+.bold {
+  font-weight: 700;
+  color: inherit;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.inlineCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  background: rgba(var(--sky-c4-rgb), 0.12);
+  color: var(--sky-c2);
+  padding: 0.15rem 0.38rem;
+  border-radius: 5px;
+}
+
+.codeBlockWrapper {
+  margin: 0.6rem 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--sky-c1);
+  border: 1px solid rgba(var(--sky-c5-rgb), 0.22);
+  position: relative;
+}
+
+.codeBlockHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.38rem 0.78rem;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.7rem;
+  color: rgba(233, 245, 255, 0.72);
+  border-bottom: 1px solid rgba(var(--sky-c5-rgb), 0.12);
+}
+
+.codeBlockLang {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.codeHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.codeActionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(var(--sky-c5-rgb), 0.14);
+  color: var(--sky-c6);
+  border-radius: 6px;
+  padding: 0.2rem 0.48rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.codeActionBtn:hover {
+  background: rgba(var(--sky-c4-rgb), 0.35);
+  color: #FFFFFF;
+}
+
+.codeBlock {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  color: var(--sky-c6);
+  line-height: 1.45;
+  transition: max-height 0.28s var(--ease-apple);
+}
+
+.codeBlockCollapsed {
+  max-height: 240px;
+  overflow-y: hidden;
+}
+
+.expandFade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 1.5rem 0 0.5rem;
+  background: linear-gradient(to bottom, transparent, var(--sky-c1) 75%);
+  display: flex;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: var(--sky-c5);
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.expandFade:hover {
+  color: var(--sky-c6);
+}
+
+.link {
+  color: var(--sky-c4);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

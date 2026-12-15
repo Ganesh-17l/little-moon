@@ -1,0 +1,129 @@
+.avatarContainer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  user-select: none;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible;
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.avatarContainer:hover {
+  transform: scale(1.12);
+}
+
+/* Sizing Tokens */
+.sm {
+  width: 36px;
+  height: 32px;
+}
+
+.md {
+  width: 52px;
+  height: 44px;
+}
+
+.lg {
+  width: 72px;
+  height: 58px;
+}
+
+/* Authentic Three.js 3D Companion Snapshot Image */
+.companion3dImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 8px rgba(var(--sky-c4-rgb), 0.28));
+  animation: avatarFloat 4s ease-in-out infinite;
+}
+
+@keyframes avatarFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.03);
+  }
+}
+
+/* Fallback loading orb */
+.fallbackLoadingOrb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E9F5FF 70%, #7AC4FF 100%);
+  box-shadow: 0 2px 8px rgba(var(--sky-c4-rgb), 0.35);
+}
+
+/* Ambient Sky-Blue Glow Halo */
+.ambientHalo {
+  position: absolute;
+  inset: -6px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(var(--sky-c5-rgb), 0.42) 0%,
+    rgba(var(--sky-c4-rgb), 0.16) 52%,
+    transparent 76%
+  );
+  filter: blur(6px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Thinking State */
+.isThinking .ambientHalo {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(var(--sky-c4-rgb), 0.55) 0%,
+    rgba(var(--sky-c5-rgb), 0.35) 52%,
+    transparent 80%
+  );
+  animation: haloPulse 1.4s ease-in-out infinite;
+}
+
+.isThinking .companion3dImage {
+  animation: thinkingPitch 1.6s ease-in-out infinite;
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
+@keyframes thinkingPitch {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.05);
+  }
+}
+
+/* Streaming State */
+.isStreaming .companion3dImage {
+  animation: streamingFlutter 0.7s ease-in-out infinite;
+}
+
+@keyframes streamingFlutter {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.03);
+  }
+}

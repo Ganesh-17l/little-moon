@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { Sparkles, Send, RefreshCw, Heart } from 'lucide-react';
 import CompanionScene from './CompanionScene';
-import { askBrotherCompanion, getRandomBrotherGreeting } from '../../utils/aiService';
+import { useCompanion } from '../../context/CompanionContext';
+import { useAuth } from '../../context/AuthContext';
+import { getRandomBrotherGreeting, streamBrotherCompanion } from '../../utils/aiService';
+import { chatRepository } from '../../utils/chatRepository';
+import LiquidGlassButton from '../LiquidGlassButton/LiquidGlassButton';
 import styles from './CompanionCard.module.css';
 
 const QUICK_PROMPTS = [
@@ -12,47 +16,87 @@ const QUICK_PROMPTS = [
 ];
 
 const CompanionCard = ({ sisterName = 'Little Sis' }) => {
-  const [currentMessage, setCurrentMessage] = useState(
-    'Your app is caring like your brother. Always here for you, little sis! 🤍'
-  );
-  const [expression, setExpression] = useState('happy');
-  const [animation, setAnimation] = useState('greeting');
+  const { user } = useAuth();
+  const userId = user?.id || 'default_sister';
+
+  const {
+    expression,
+    animation,
+    aiState,
+    speechBubbleText,
+    setSpeechBubbleText,
+    isGenerating,
+    personality,
+    onUserSendMessage,
+    onAIStreamStart,
+    onAIStreamChunk,
+    onAIComplete,
+    onAIFailure,
+    setExpression,
+    setAnimation,
+  } = useCompanion();
+
   const [inputMessage, setInputMessage] = useState('');
-  const [isThinking, setIsThinking] = useState(false);
-  const [chatHistory, setChatHistory] = useState([]);
 
   // Toggle/Shuffle cute brotherly message
   const handleShuffleMessage = () => {
-    const greeting = getRandomBrotherGreeting();
-    setCurrentMessage(greeting.text);
-    setExpression(greeting.expression);
-    setAnimation(greeting.animation);
+    if (isGenerating) return;
+    const greeting = getRandomBrotherGreeting(personality.sisterNickname || sisterName);
+    setSpeechBubbleText(greeting.text);
+    setExpression(greeting.expression, 4000);
+    setAnimation(greeting.animation, 3500);
   };
 
   const handleSendMessage = async (textToSend) => {
-    const message = textToSend || inputMessage;
-    if (!message.trim() || isThinking) return;
+    const message = (textToSend || inputMessage).trim();
+    if (!message || isGenerating) return;
 
     setInputMessage('');
-    setIsThinking(true);
-    setExpression('thinking');
-    setAnimation('hover');
+    onUserSendMessage(message);
 
-    const updatedHistory = [...chatHistory, { sender: 'user', text: message }];
-    setChatHistory(updatedHistory);
+    // Persist in repository
+    let activeConvId = chatRepository.getActiveConversationId(userId);
+    if (!activeConvId) {
+      const newConv = chatRepository.createConversation(userId, 'Chat with Brother');
+      activeConvId = newConv.id;
+    }
+
+    chatRepository.addMessage(userId, activeConvId, {
+      role: 'user',
+      text: message,
+      status: 'sent',
+    });
+
+    const history = (chatRepository.getConversation(userId, activeConvId)?.messages || []).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    onAIStreamStart();
 
     try {
-      const response = await askBrotherCompanion(message, updatedHistory);
-      setCurrentMessage(response.text);
-      setExpression(response.expression || 'happy');
-      setAnimation(response.animation || 'floatIdle');
-      setChatHistory((prev) => [...prev, { sender: 'model', text: response.text }]);
+      const result = await streamBrotherCompanion({
+        userMessage: message,
+        history,
+        personality,
+        onChunk: (chunk) => {
+          onAIStreamChunk(chunk);
+        },
+      });
+
+      chatRepository.addMessage(userId, activeConvId, {
+        role: 'assistant',
+        text: result.text,
+        expression: result.expression,
+        animation: result.animation,
+        status: 'sent',
+      });
+
+      onAIComplete(result.text, result.expression, result.animation);
     } catch (err) {
-      console.error('Error sending message to brother:', err);
-      setCurrentMessage('Always got your back, little sis! Never forget that.');
-      setExpression('love');
-    } finally {
-      setIsThinking(false);
+      console.error('Companion card chat error:', err);
+      const fallback = 'Always got your back, little sis! Never forget that. 🤍';
+      onAIFailure(fallback);
     }
   };
 
@@ -71,16 +115,19 @@ const CompanionCard = ({ sisterName = 'Little Sis' }) => {
           <span className={styles.statusDot} />
           <span>Brother Companion Active</span>
         </div>
-        <button
-          type="button"
-          className={styles.refreshBtn}
-          onClick={handleShuffleMessage}
-          title="Toggle brother note"
-          aria-label="Toggle brother note"
-        >
-          <RefreshCw size={14} />
-          <span>Toggle Note</span>
-        </button>
+        <div className={styles.topActionGroup}>
+          <LiquidGlassButton
+            size="xs"
+            shader={false}
+            label="Toggle Note"
+            showDivider={false}
+            icon={<RefreshCw size={12} />}
+            onClick={handleShuffleMessage}
+            disabled={isGenerating}
+            title="Toggle brother note"
+            ariaLabel="Toggle brother note"
+          />
+        </div>
       </div>
 
       {/* 3D Character Viewport */}
@@ -88,6 +135,7 @@ const CompanionCard = ({ sisterName = 'Little Sis' }) => {
         <CompanionScene
           expression={expression}
           animation={animation}
+          aiState={aiState}
           height="280px"
           interactive={true}
           onModelClick={handleShuffleMessage}
@@ -96,12 +144,11 @@ const CompanionCard = ({ sisterName = 'Little Sis' }) => {
         {/* Floating Speech Bubble */}
         <div className={styles.speechBubble} role="status" aria-live="polite">
           <div className={styles.speechHeader}>
-            <Heart size={13} color="#282B4A" fill="#282B4A" />
-            <span className={styles.senderTag}>Big Brother</span>
+            <Heart size={13} color="#FFFFFF" fill="#FFFFFF" />
+            <span className={styles.senderTag}>Big Brother AI</span>
+            {isGenerating && <span className={styles.liveIndicator}>speaking…</span>}
           </div>
-          <p className={styles.speechText}>
-            {isThinking ? 'Thinking of the best brotherly advice…' : currentMessage}
-          </p>
+          <p className={styles.speechText}>{speechBubbleText}</p>
         </div>
       </div>
 
@@ -113,14 +160,14 @@ const CompanionCard = ({ sisterName = 'Little Sis' }) => {
             type="button"
             className={styles.promptPill}
             onClick={() => handleSendMessage(prompt)}
-            disabled={isThinking}
+            disabled={isGenerating}
           >
             <span>{prompt}</span>
           </button>
         ))}
       </div>
 
-      {/* Input Area */}
+      {/* Quick Input Bar */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -132,20 +179,23 @@ const CompanionCard = ({ sisterName = 'Little Sis' }) => {
           <input
             type="text"
             className={styles.chatInput}
-            placeholder={`Talk with your brother companion, ${sisterName}…`}
+            placeholder={`Say anything to Big Brother, ${sisterName}…`}
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
             onKeyDown={handleKeyDown}
-            disabled={isThinking}
+            disabled={isGenerating}
           />
-          <button
+          <LiquidGlassButton
             type="submit"
-            className={styles.sendButton}
-            disabled={!inputMessage.trim() || isThinking}
-            aria-label="Send message"
+            variant="circle"
+            size="xs"
+            shader={false}
+            tone={inputMessage.trim() && !isGenerating ? 'solid' : 'glass'}
+            disabled={!inputMessage.trim() || isGenerating}
+            ariaLabel="Send message"
           >
-            {isThinking ? <Sparkles size={16} /> : <Send size={16} />}
-          </button>
+            {isGenerating ? <Sparkles size={15} /> : <Send size={15} />}
+          </LiquidGlassButton>
         </div>
       </form>
     </div>

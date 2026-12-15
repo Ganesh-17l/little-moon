@@ -1,7 +1,8 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, AUTH_ENABLED } from './context/AuthContext';
+import { CompanionProvider } from './context/CompanionContext';
 import AuthGate from './components/AuthGate';
 import Layout from './components/Layout';
 import UpdatePrompt from './components/UpdatePrompt';
@@ -27,12 +28,18 @@ function App() {
   return (
     <AuthProvider>
       <AppProvider>
-        <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <UpdatePrompt />
-          <AuthGate>
-            <AppRoutes />
-          </AuthGate>
-        </Router>
+        <CompanionProvider>
+          <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <UpdatePrompt />
+            {AUTH_ENABLED ? (
+              <AuthGate>
+                <AppRoutes />
+              </AuthGate>
+            ) : (
+              <AppRoutes />
+            )}
+          </Router>
+        </CompanionProvider>
       </AppProvider>
     </AuthProvider>
   );

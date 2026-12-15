@@ -3,11 +3,14 @@ import { supabase, isSupabaseConfigured } from '../utils/supabaseClient';
 
 const AuthContext = createContext();
 
+// Set to true when re-enabling Supabase login gating
+export const AUTH_ENABLED = false;
+
 export const AuthProvider = ({ children }) => {
   const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(AUTH_ENABLED);
 
   // Fetch user profile from public.profiles
   const fetchProfile = async (userId) => {
@@ -39,7 +42,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!AUTH_ENABLED || !isSupabaseConfigured || !supabase) {
       setLoading(false);
       return;
     }
@@ -113,6 +116,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const value = {
+    authEnabled: AUTH_ENABLED,
     session,
     user,
     profile,
@@ -120,7 +124,7 @@ export const AuthProvider = ({ children }) => {
     isAdmin: profile?.role === 'admin',
     isBrother: profile?.role === 'brother',
     isSister: profile?.role === 'sister',
-    isAuthenticated: Boolean(session),
+    isAuthenticated: AUTH_ENABLED ? Boolean(session) : true,
     loading,
     signIn,
     signUp,

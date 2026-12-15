@@ -1,18 +1,27 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  addCompanionStudioLights,
+  buildCompanionRig,
+  createSkyStudioEnvMap,
+} from '../../utils/companionRigBuilder';
 import styles from './CompanionScene.module.css';
 
 const CompanionScene = ({
   expression = 'neutral',
   animation = 'floatIdle',
+  aiState = 'idle', // 'idle' | 'thinking' | 'streaming' | 'completed' | 'error' | 'cancelled'
   height = '320px',
+  width = '100%',
+  compact = false,
   interactive = true,
   onModelClick,
 }) => {
   const mountRef = useRef(null);
   const currentExprRef = useRef(expression);
   const currentAnimRef = useRef(animation);
+  const currentAiStateRef = useRef(aiState);
+  const compactRef = useRef(compact);
 
   useEffect(() => {
     currentExprRef.current = expression;
@@ -23,374 +32,245 @@ const CompanionScene = ({
   }, [animation]);
 
   useEffect(() => {
+    currentAiStateRef.current = aiState;
+  }, [aiState]);
+
+  useEffect(() => {
+    compactRef.current = compact;
+  }, [compact]);
+
+  useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
     let animationFrameId;
-    const width = container.clientWidth || 320;
+    const canvasWidth = container.clientWidth || 320;
     const canvasHeight = container.clientHeight || 320;
 
     // 1. Scene & Camera
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, width / canvasHeight, 0.1, 100);
-    camera.position.set(0, 0.08, 4.8);
+    const aspect = canvasWidth / canvasHeight;
+    const baseCameraZ = aspect < 1.35 ? 5.15 + (1.35 - aspect) * 2.4 : 5.15;
+    const camera = new THREE.PerspectiveCamera(34, aspect, 0.1, 100);
+    camera.position.set(0, compactRef.current ? 0.06 : 0.14, compactRef.current ? 5.25 : baseCameraZ);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
+      preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
-    renderer.setSize(width, canvasHeight);
+    renderer.setSize(canvasWidth, canvasHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
+    renderer.toneMappingExposure = 1.02;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
-    // 2. Studio Lighting
-    const hemiLight = new THREE.HemisphereLight(0xF6F8FF, 0xC9D6F2, 1.15);
-    scene.add(hemiLight);
+    // 2. Sky Studio Environment IBL & Calibrated Lighting
+    const envTarget = createSkyStudioEnvMap(renderer);
+    scene.environment = envTarget.texture;
+    const { coolFillLight, skyRimLight } = addCompanionStudioLights(scene);
 
-    const studioKeyLight = new THREE.DirectionalLight(0xFFFFFF, 1.4);
-    studioKeyLight.position.set(2.6, 3.8, 4.4);
-    scene.add(studioKeyLight);
+    // 3. Companion Rig (Pearl Body, Cheek Blushes, Glossy Catchlight Eyes, Sky-Silk Wings, Little Moon Charm)
+    const rig = buildCompanionRig();
+    scene.add(rig.rigRoot);
 
-    const coolFillLight = new THREE.DirectionalLight(0x91B9F5, 1.0);
-    coolFillLight.position.set(-4.2, 1.2, 2.2);
-    scene.add(coolFillLight);
-
-    const lavenderRimLight = new THREE.DirectionalLight(0xB8A9F4, 1.2);
-    lavenderRimLight.position.set(3.2, 2.4, -3.8);
-    scene.add(lavenderRimLight);
-
-    // 3. Rig Hierarchy
-    const rigRoot = new THREE.Group();
-    rigRoot.name = 'Rig_Root';
-    scene.add(rigRoot);
-
-    const rigBody = new THREE.Group();
-    rigBody.name = 'Rig_Body';
-    rigRoot.add(rigBody);
-
-    // 3.1 Pearl Body
-    const bodyGeometry = new THREE.SphereGeometry(1.0, 64, 64);
-    const bodyMaterial = new THREE.MeshPhysicalMaterial({
-      name: 'Mat_Companion_Body_Pearl',
-      color: new THREE.Color('#F7F7FC'),
-      roughness: 0.27,
-      metalness: 0.0,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.22,
-      reflectivity: 0.48,
-      sheen: 0.28,
-      sheenColor: new THREE.Color('#C7D9FA'),
-      sheenRoughness: 0.42,
-    });
-    const companionBody = new THREE.Mesh(bodyGeometry, bodyMaterial);
-    rigBody.add(companionBody);
-
-    // 3.2 Translucent Layered Petal Wings
-    function createWingTexture() {
+    // 4. Ground Sky-Shadow + Glowing Elliptical Halo Ring
+    function createGroundHaloTexture() {
       const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
+      canvas.width = 256;
+      canvas.height = 256;
       const ctx = canvas.getContext('2d');
-      const grad = ctx.createLinearGradient(40, 460, 480, 40);
-      grad.addColorStop(0.0, '#7DA9F0');
-      grad.addColorStop(0.42, '#91B9F5');
-      grad.addColorStop(0.76, '#A8B2F5');
-      grad.addColorStop(0.94, '#B8A9F4');
-      grad.addColorStop(1.0, '#D4CEFA');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 512);
+      ctx.clearRect(0, 0, 256, 256);
 
-      const radial = ctx.createRadialGradient(240, 260, 30, 256, 256, 260);
-      radial.addColorStop(0.0, 'rgba(125, 169, 240, 0.28)');
-      radial.addColorStop(0.7, 'rgba(184, 169, 244, 0.10)');
-      radial.addColorStop(1.0, 'rgba(255, 255, 255, 0.08)');
-      ctx.fillStyle = radial;
-      ctx.fillRect(0, 0, 512, 512);
+      // Soft ambient drop shadow in the center
+      const shadowGrad = ctx.createRadialGradient(128, 128, 12, 128, 128, 86);
+      shadowGrad.addColorStop(0.0, 'rgba(14, 92, 173, 0.16)');
+      shadowGrad.addColorStop(0.6, 'rgba(29, 140, 248, 0.06)');
+      shadowGrad.addColorStop(1.0, 'rgba(29, 140, 248, 0)');
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(128, 128, 88, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer luminous sky aura
+      ctx.beginPath();
+      ctx.ellipse(128, 128, 102, 54, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = 'rgba(29, 140, 248, 0.18)';
+      ctx.stroke();
+
+      // Silk-blue mid ring
+      ctx.beginPath();
+      ctx.ellipse(128, 128, 102, 54, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = 'rgba(122, 196, 255, 0.72)';
+      ctx.stroke();
+
+      // Crisp inner pearl highlight
+      ctx.beginPath();
+      ctx.ellipse(128, 128, 102, 54, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.stroke();
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    const wingTexture = createWingTexture();
-    const wingMaterial = new THREE.MeshPhysicalMaterial({
-      name: 'Mat_Companion_Wing_Translucent',
-      map: wingTexture,
-      color: new THREE.Color('#A2C2F8'),
-      roughness: 0.19,
-      metalness: 0.0,
-      transmission: 0.58,
-      thickness: 0.75,
-      ior: 1.38,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.16,
-      sheen: 0.45,
-      sheenColor: new THREE.Color('#B8A9F4'),
+    const groundHaloGeo = new THREE.PlaneGeometry(2.65, 1.42);
+    const groundHaloTex = createGroundHaloTexture();
+    const groundHaloMat = new THREE.MeshBasicMaterial({
+      map: groundHaloTex,
+      transparent: true,
+      opacity: compactRef.current ? 0 : 0.92,
+      depthWrite: false,
+    });
+    const groundHalo = new THREE.Mesh(groundHaloGeo, groundHaloMat);
+    groundHalo.rotation.x = -Math.PI / 2;
+    groundHalo.position.y = -1.24;
+    scene.add(groundHalo);
+
+    // 4.1 Primary 3D Translucent Orbital Ring
+    const primaryOrbitGroup = new THREE.Group();
+    primaryOrbitGroup.rotation.x = 0.36;
+    primaryOrbitGroup.rotation.z = -0.22;
+    scene.add(primaryOrbitGroup);
+
+    const orbitRingGeo = new THREE.TorusGeometry(1.52, 0.014, 16, 128);
+    const orbitRingMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#E9F5FF'),
+      emissive: new THREE.Color('#1D8CF8'),
+      emissiveIntensity: 0.45,
+      roughness: 0.15,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: compactRef.current ? 0 : 0.65,
+    });
+    const orbitRing = new THREE.Mesh(orbitRingGeo, orbitRingMat);
+    orbitRing.rotation.x = Math.PI / 2;
+    orbitRing.scale.set(1.12, 0.84, 1.0);
+    primaryOrbitGroup.add(orbitRing);
+
+    // Secondary Whisper Ring
+    const secondaryOrbitGeo = new THREE.TorusGeometry(1.38, 0.008, 12, 120);
+    const secondaryOrbitMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#7AC4FF'),
+      transparent: true,
+      opacity: compactRef.current ? 0 : 0.34,
+    });
+    const secondaryRing = new THREE.Mesh(secondaryOrbitGeo, secondaryOrbitMat);
+    secondaryRing.rotation.x = Math.PI / 2 + 0.24;
+    secondaryRing.rotation.y = 0.32;
+    secondaryRing.scale.set(1.06, 0.92, 1.0);
+    primaryOrbitGroup.add(secondaryRing);
+
+    // 4.2 Orbiting Star Node Sprites
+    function createStarSpriteTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.32, 'rgba(29, 140, 248, 0.78)');
+      grad.addColorStop(0.68, 'rgba(122, 196, 255, 0.28)');
+      grad.addColorStop(1, 'rgba(122, 196, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(32, 32, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(32, 4);
+      ctx.quadraticCurveTo(32, 32, 4, 32);
+      ctx.quadraticCurveTo(32, 32, 32, 60);
+      ctx.quadraticCurveTo(32, 32, 60, 32);
+      ctx.quadraticCurveTo(32, 32, 32, 4);
+      ctx.fill();
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const starTexture = createStarSpriteTexture();
+    const starMaterial = new THREE.SpriteMaterial({
+      map: starTexture,
+      transparent: true,
+      opacity: compactRef.current ? 0 : 0.95,
     });
 
-    function createPetalLobeGeometry(length, maxWidth, thickness, upwardSweep, curveBack) {
-      const geo = new THREE.SphereGeometry(1, 40, 32);
-      const pos = geo.attributes.position;
-      const v = new THREE.Vector3();
+    const starNode1 = new THREE.Sprite(starMaterial);
+    starNode1.scale.set(0.32, 0.32, 1);
+    primaryOrbitGroup.add(starNode1);
 
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i);
-        const u = (v.x + 1) * 0.5;
-        const widthEnvelope = 0.28 + 0.72 * Math.sin(Math.pow(u, 0.68) * Math.PI * 0.92);
-        const thickEnvelope = (0.48 + 0.52 * Math.sin(u * Math.PI * 0.88)) * (1.0 - 0.12 * v.y * v.y);
-        const x = u * length;
-        const y = v.y * maxWidth * widthEnvelope + Math.pow(u, 1.55) * upwardSweep;
-        const crease = Math.exp(-Math.pow((v.y - 0.12) * 3.2, 2)) * Math.sin(u * Math.PI) * 0.032;
-        const z = v.z * thickness * thickEnvelope - Math.pow(u, 1.35) * curveBack - (v.z > 0 ? crease : 0);
-        pos.setXYZ(i, x, y, z);
-      }
-      geo.computeVertexNormals();
-      return geo;
-    }
+    const starNode2 = new THREE.Sprite(starMaterial);
+    starNode2.scale.set(0.24, 0.24, 1);
+    primaryOrbitGroup.add(starNode2);
 
-    function createWingRig(isRightSide) {
-      const dir = isRightSide ? 1 : -1;
-      const rigWing = new THREE.Group();
+    const starNode3 = new THREE.Sprite(starMaterial);
+    starNode3.scale.set(0.18, 0.18, 1);
+    primaryOrbitGroup.add(starNode3);
 
-      const upperGeo = createPetalLobeGeometry(1.16, 0.46, 0.23, 0.22, 0.06);
-      const upperMat4 = new THREE.Matrix4().compose(
-        new THREE.Vector3(0, 0.1, 0),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, -0.1 * dir, 0.48 * dir)),
-        new THREE.Vector3(dir, 1, 1)
-      );
-      upperGeo.applyMatrix4(upperMat4);
+    const orbitCurve = new THREE.EllipseCurve(0, 0, 1.52 * 1.12, 1.52 * 0.84, 0, Math.PI * 2, false, 0);
 
-      const midGeo = createPetalLobeGeometry(0.76, 0.34, 0.19, 0.06, 0.04);
-      const midMat4 = new THREE.Matrix4().compose(
-        new THREE.Vector3(-0.03 * dir, -0.16, -0.04),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(0.03, -0.14 * dir, 0.04 * dir)),
-        new THREE.Vector3(dir, 1, 1)
-      );
-      midGeo.applyMatrix4(midMat4);
-
-      const lowGeo = createPetalLobeGeometry(0.5, 0.25, 0.16, -0.02, 0.03);
-      const lowMat4 = new THREE.Matrix4().compose(
-        new THREE.Vector3(-0.07 * dir, -0.37, -0.08),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(0.02, -0.18 * dir, -0.32 * dir)),
-        new THREE.Vector3(dir, 1, 1)
-      );
-      lowGeo.applyMatrix4(lowMat4);
-
-      if (!isRightSide) {
-        [upperGeo, midGeo, lowGeo].forEach((g) => {
-          const index = g.index;
-          for (let i = 0; i < index.count; i += 3) {
-            const tmp = index.getX(i + 1);
-            index.setX(i + 1, index.getX(i + 2));
-            index.setX(i + 2, tmp);
-          }
-          g.computeVertexNormals();
-        });
-      }
-
-      const mergedGeo = BufferGeometryUtils.mergeGeometries([upperGeo, midGeo, lowGeo], false);
-      mergedGeo.computeVertexNormals();
-      const wingMesh = new THREE.Mesh(mergedGeo, wingMaterial);
-      rigWing.add(wingMesh);
-
-      rigWing.position.set(0.88 * dir, 0.05, -0.1);
-      rigWing.rotation.y = -0.18 * dir;
-      return rigWing;
-    }
-
-    const rigWingLeft = createWingRig(false);
-    const rigWingRight = createWingRig(true);
-    rigBody.add(rigWingLeft);
-    rigBody.add(rigWingRight);
-
-    // 3.3 Surface-Conformed 3D Eyes
-    const eyeBlackMaterial = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#0B0B0B'),
-      roughness: 0.42,
-      metalness: 0.0,
-    });
-
-    const eyeLeftGroup = new THREE.Group();
-    const eyeRightGroup = new THREE.Group();
-    rigBody.add(eyeLeftGroup);
-    rigBody.add(eyeRightGroup);
-
-    function conformGeometryToSphere(geometry, centerX, centerY) {
-      const pos = geometry.attributes.position;
-      const v = new THREE.Vector3();
-      const baseRadius = 0.996;
-
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i);
-        const px = v.x + centerX;
-        const py = v.y + centerY;
-        const r = baseRadius + (v.z + 0.5) * 0.018;
-        const distSq = px * px + py * py;
-        const pz = Math.sqrt(Math.max(0.01, r * r - distSq));
-        pos.setXYZ(i, px, py, pz);
-      }
-      geometry.computeVertexNormals();
-      return geometry;
-    }
-
-    function createConformedMesh(shapes, cx, cy) {
-      const geo = new THREE.ExtrudeGeometry(shapes, {
-        depth: 1.0,
-        bevelEnabled: true,
-        bevelSegments: 2,
-        steps: 1,
-        bevelSize: 0.008,
-        bevelThickness: 0.25,
-        curveSegments: 24,
-      });
-      geo.translate(0, 0, -0.5);
-      conformGeometryToSphere(geo, cx, cy);
-      return new THREE.Mesh(geo, eyeBlackMaterial);
-    }
-
-    function makeOvalShape(rx, ry) {
-      const shape = new THREE.Shape();
-      for (let i = 0; i <= 32; i++) {
-        const a = (i / 32) * Math.PI * 2;
-        const x = Math.cos(a) * rx;
-        const y = Math.sin(a) * ry;
-        if (i === 0) shape.moveTo(x, y);
-        else shape.lineTo(x, y);
-      }
-      return shape;
-    }
-
-    function makeArcShape(radius, startAngle, endAngle, thickness) {
-      const shape = new THREE.Shape();
-      const steps = 20;
-      const rOuter = radius + thickness * 0.5;
-      const rInner = radius - thickness * 0.5;
-      for (let i = 0; i <= steps; i++) {
-        const a = startAngle + (i / steps) * (endAngle - startAngle);
-        const x = Math.cos(a) * rOuter;
-        const y = Math.sin(a) * rOuter;
-        if (i === 0) shape.moveTo(x, y);
-        else shape.lineTo(x, y);
-      }
-      for (let i = steps; i >= 0; i--) {
-        const a = startAngle + (i / steps) * (endAngle - startAngle);
-        shape.lineTo(Math.cos(a) * rInner, Math.sin(a) * rInner);
-      }
-      shape.closePath();
-      return shape;
-    }
-
-    function makeHeartShape(scale = 0.11) {
-      const shape = new THREE.Shape();
-      for (let i = 0; i <= 36; i++) {
-        const t = (i / 36) * Math.PI * 2;
-        const x = scale * 0.078 * (16 * Math.pow(Math.sin(t), 3));
-        const y = scale * 0.078 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-        if (i === 0) shape.moveTo(x, y + 0.015);
-        else shape.lineTo(x, y + 0.015);
-      }
-      return shape;
-    }
-
-    const eyeX = 0.195;
-    const eyeY = 0.035;
-
-    function applyEyes(exprKey) {
-      eyeLeftGroup.clear();
-      eyeRightGroup.clear();
-
-      let leftShapes, rightShapes;
-
-      switch (exprKey) {
-        case 'happy':
-        case 'laugh':
-          leftShapes = [makeArcShape(0.088, Math.PI * 0.15, Math.PI * 0.85, 0.046)];
-          rightShapes = [makeArcShape(0.088, Math.PI * 0.15, Math.PI * 0.85, 0.046)];
-          break;
-        case 'love':
-          leftShapes = [makeHeartShape(0.12)];
-          rightShapes = [makeHeartShape(0.12)];
-          break;
-        case 'closedBlink':
-          leftShapes = [makeArcShape(0.09, Math.PI * 1.2, Math.PI * 1.8, 0.042)];
-          rightShapes = [makeArcShape(0.09, Math.PI * 1.2, Math.PI * 1.8, 0.042)];
-          break;
-        case 'curious':
-          leftShapes = [makeOvalShape(0.084, 0.148)];
-          rightShapes = [makeOvalShape(0.074, 0.12)];
-          break;
-        case 'content':
-          leftShapes = [makeArcShape(0.092, Math.PI * 0.2, Math.PI * 0.8, 0.042)];
-          rightShapes = [makeArcShape(0.092, Math.PI * 0.2, Math.PI * 0.8, 0.042)];
-          break;
-        case 'neutral':
-        default:
-          leftShapes = [makeOvalShape(0.088, 0.152)];
-          rightShapes = [makeOvalShape(0.088, 0.152)];
-          break;
-      }
-
-      const leftMesh = createConformedMesh(leftShapes, -eyeX, eyeY);
-      const rightMesh = createConformedMesh(rightShapes, eyeX, eyeY);
-      eyeLeftGroup.add(leftMesh);
-      eyeRightGroup.add(rightMesh);
-    }
-
-    applyEyes('neutral');
-
-    // 4. Contact Shadow
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 128;
-    shadowCanvas.height = 128;
-    const sCtx = shadowCanvas.getContext('2d');
-    const sGrad = sCtx.createRadialGradient(64, 64, 6, 64, 64, 58);
-    sGrad.addColorStop(0, 'rgba(110, 135, 195, 0.32)');
-    sGrad.addColorStop(1, 'rgba(220, 228, 248, 0.0)');
-    sCtx.fillStyle = sGrad;
-    sCtx.fillRect(0, 0, 128, 128);
-
-    const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 2.4),
-      new THREE.MeshBasicMaterial({
-        map: new THREE.CanvasTexture(shadowCanvas),
-        transparent: true,
-        depthWrite: false,
-      })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -1.35;
-    scene.add(shadow);
-
-    // 5. Drag to Orbit / Rotate Support
+    // 5. Drag to Orbit + Gentle Gaze Tracking Support
     let isDragging = false;
+    let hasMoved = false;
     let prevMouseX = 0;
     let targetRotY = 0;
+    let pointerGazeX = 0;
+    let pointerGazeY = 0;
 
     const onPointerDown = (e) => {
       if (!interactive) return;
       isDragging = true;
+      hasMoved = false;
       prevMouseX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
     };
 
     const onPointerMove = (e) => {
+      const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+      const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+      if (typeof clientX === 'number' && typeof clientY === 'number' && container) {
+        const rect = container.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+          pointerGazeX = THREE.MathUtils.clamp(nx, -1, 1);
+          pointerGazeY = THREE.MathUtils.clamp(ny, -1, 1);
+        }
+      }
+
       if (!isDragging || !interactive) return;
-      const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
-      const deltaX = clientX - prevMouseX;
-      prevMouseX = clientX;
+      const cx = clientX || 0;
+      const deltaX = cx - prevMouseX;
+      if (Math.abs(deltaX) > 2) hasMoved = true;
+      prevMouseX = cx;
       targetRotY += deltaX * 0.015;
     };
 
+    const onPointerLeave = () => {
+      pointerGazeX = 0;
+      pointerGazeY = 0;
+    };
+
     const onPointerUp = () => {
+      if (isDragging && !hasMoved) {
+        // Tap/click: Joyful 360 spin!
+        targetRotY += Math.PI * 2;
+        if (onModelClick) onModelClick();
+      }
       isDragging = false;
     };
 
     const domElement = renderer.domElement;
     domElement.addEventListener('mousedown', onPointerDown);
     domElement.addEventListener('touchstart', onPointerDown, { passive: true });
+    domElement.addEventListener('mouseleave', onPointerLeave);
     window.addEventListener('mousemove', onPointerMove);
     window.addEventListener('touchmove', onPointerMove, { passive: true });
     window.addEventListener('mouseup', onPointerUp);
@@ -406,77 +286,207 @@ const CompanionScene = ({
       animationFrameId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      // Check for external expression change
       const targetExpr = currentExprRef.current || 'neutral';
       if (targetExpr !== lastRenderedExpr && !isBlinking) {
         lastRenderedExpr = targetExpr;
-        applyEyes(targetExpr);
+        rig.applyEyes(targetExpr);
       }
 
       // Auto-blink
       if (['neutral', 'curious'].includes(targetExpr)) {
         if (!isBlinking && elapsed > nextBlink) {
           isBlinking = true;
-          applyEyes('closedBlink');
+          rig.applyEyes('closedBlink');
         } else if (isBlinking && elapsed > nextBlink + 0.14) {
           isBlinking = false;
-          applyEyes(targetExpr);
+          rig.applyEyes(targetExpr);
           nextBlink = elapsed + 3.2 + Math.random() * 2.5;
         }
       }
 
-      // Motion evaluation
-      const currentAnim = currentAnimRef.current || 'floatIdle';
-      let floatY = Math.sin(elapsed * 2.0) * 0.06;
-      let flap = Math.sin(elapsed * 2.2) * 0.08;
-      let tiltZ = 0;
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const motionScale = prefersReduced ? 0.2 : 1.0;
 
-      if (currentAnim === 'greeting') {
-        floatY = Math.sin(elapsed * 2.5) * 0.08 + Math.abs(Math.sin(elapsed * 4.0)) * 0.06;
-        flap = Math.sin(elapsed * 5.5) * 0.16;
-      } else if (currentAnim === 'excitedBounce') {
-        const bounce = Math.abs(Math.sin(elapsed * 4.2));
-        floatY = bounce * 0.16;
-        flap = Math.sin(elapsed * 4.2) * 0.22;
-      } else if (currentAnim === 'tiltLeft') {
-        tiltZ = 0.18;
-      } else if (currentAnim === 'tiltRight') {
-        tiltZ = -0.18;
+      const currentAiState = currentAiStateRef.current || 'idle';
+      const currentAnim = currentAnimRef.current || 'floatIdle';
+      const isCompact = compactRef.current;
+
+      let floatY = 0;
+      let flap = 0;
+      let wingSweepZ = 0;
+      let tiltZ = 0;
+      let rotX = 0;
+      let scaleTarget = 1.0;
+      let targetRimIntensity = 1.25;
+      let targetFillIntensity = 1.15;
+
+      if (currentAiState === 'thinking') {
+        floatY = Math.sin(elapsed * 2.8) * 0.04 * motionScale;
+        flap = (0.04 + Math.sin(elapsed * 3.2) * 0.06) * motionScale;
+        wingSweepZ = Math.sin(elapsed * 3.2) * 0.04 * motionScale;
+        rotX = 0.08 * motionScale;
+        scaleTarget = 1.015 + Math.sin(elapsed * 2.5) * 0.012 * motionScale;
+        targetRimIntensity = 1.65 + Math.sin(elapsed * 3.2) * 0.35;
+        targetFillIntensity = 1.35 + Math.cos(elapsed * 3.2) * 0.25;
+      } else if (currentAiState === 'streaming') {
+        floatY = Math.sin(elapsed * 2.3) * 0.055 * motionScale;
+        flap = Math.sin(elapsed * 2.6) * 0.095 * motionScale;
+        wingSweepZ = Math.cos(elapsed * 2.6) * 0.05 * motionScale;
+        rotX = 0.03 * motionScale;
+        scaleTarget = 1.008 + Math.sin(elapsed * 2.0) * 0.008 * motionScale;
+        targetRimIntensity = 1.45 + Math.sin(elapsed * 2.2) * 0.2;
+        targetFillIntensity = 1.2 + Math.sin(elapsed * 2.0) * 0.15;
+      } else if (currentAiState === 'completed') {
+        const completionNod = Math.max(0, Math.sin(elapsed * 3.8)) * 0.07;
+        floatY = completionNod * motionScale;
+        flap = Math.sin(elapsed * 4.5) * 0.15 * motionScale;
+        scaleTarget = 1.02;
+        targetRimIntensity = 1.5;
+        targetFillIntensity = 1.25;
+      } else {
+        const primaryWave = Math.sin(elapsed * 1.6) * 0.045;
+        const secondaryHarmonic = Math.sin(elapsed * 0.75 + 0.4) * 0.015;
+        floatY = (primaryWave + secondaryHarmonic) * motionScale;
+        flap = Math.sin(elapsed * 1.8) * 0.06 * motionScale;
+        wingSweepZ = Math.cos(elapsed * 1.8) * 0.025 * motionScale;
+        scaleTarget = 1.0 + Math.sin(elapsed * 1.4) * 0.01 * motionScale;
+        targetRimIntensity = 1.25 + Math.sin(elapsed * 1.1) * 0.14;
+        targetFillIntensity = 1.1 + Math.sin(elapsed * 1.3 + 1.0) * 0.1;
       }
 
-      rigBody.position.y = THREE.MathUtils.lerp(rigBody.position.y, floatY, 0.12);
-      rigRoot.rotation.y = THREE.MathUtils.lerp(rigRoot.rotation.y, targetRotY, 0.1);
-      rigBody.rotation.z = THREE.MathUtils.lerp(rigBody.rotation.z, tiltZ, 0.1);
+      if (currentAnim === 'greeting') {
+        floatY = (Math.sin(elapsed * 2.5) * 0.08 + Math.abs(Math.sin(elapsed * 4.0)) * 0.06) * motionScale;
+        flap = Math.sin(elapsed * 5.5) * 0.18 * motionScale;
+      } else if (currentAnim === 'excitedBounce') {
+        const bounce = Math.abs(Math.sin(elapsed * 4.2));
+        floatY = bounce * 0.16 * motionScale;
+        flap = Math.sin(elapsed * 4.2) * 0.24 * motionScale;
+      } else if (currentAnim === 'tiltLeft') {
+        tiltZ = 0.18 * motionScale;
+      } else if (currentAnim === 'tiltRight') {
+        tiltZ = -0.18 * motionScale;
+      }
 
-      // Wings flap smoothly
-      rigWingRight.rotation.y = -0.18 - flap;
-      rigWingLeft.rotation.y = 0.18 + flap;
+      // Expressive blush boost on joyful expressions
+      const targetBlushOpacity =
+        targetExpr === 'love'
+          ? 0.92
+          : targetExpr === 'happy' || targetExpr === 'laugh'
+            ? 0.82
+            : 0.68;
+      rig.blushMaterial.opacity = THREE.MathUtils.lerp(
+        rig.blushMaterial.opacity,
+        targetBlushOpacity,
+        0.08
+      );
 
-      // Contact shadow sync
-      shadow.scale.setScalar(1.0 - floatY * 0.4);
+      // Gentle cursor gaze tracking (spherical rotation keeps conformed eyes flush with body)
+      const gazeRotY = !isCompact && interactive ? pointerGazeX * 0.12 * motionScale : 0;
+      const gazeRotX = !isCompact && interactive ? pointerGazeY * 0.07 * motionScale : 0;
+
+      rig.rigBody.position.y = THREE.MathUtils.lerp(rig.rigBody.position.y, floatY, 0.12);
+      rig.rigBody.rotation.x = THREE.MathUtils.lerp(rig.rigBody.rotation.x, rotX + gazeRotX, 0.08);
+      rig.rigBody.rotation.z = THREE.MathUtils.lerp(rig.rigBody.rotation.z, tiltZ, 0.1);
+      rig.rigRoot.rotation.y = THREE.MathUtils.lerp(rig.rigRoot.rotation.y, targetRotY + gazeRotY, 0.1);
+
+      rig.eyeGroup.rotation.y = THREE.MathUtils.lerp(rig.eyeGroup.rotation.y, gazeRotY * 0.55, 0.12);
+      rig.eyeGroup.rotation.x = THREE.MathUtils.lerp(rig.eyeGroup.rotation.x, gazeRotX * 0.45, 0.12);
+
+      rig.companionBody.scale.setScalar(
+        THREE.MathUtils.lerp(rig.companionBody.scale.x, scaleTarget, 0.1)
+      );
+
+      skyRimLight.intensity = THREE.MathUtils.lerp(skyRimLight.intensity, targetRimIntensity, 0.08);
+      coolFillLight.intensity = THREE.MathUtils.lerp(coolFillLight.intensity, targetFillIntensity, 0.08);
+
+      // Wings flap + subtle pitch sweep
+      rig.rigWingRight.rotation.y = -0.18 - flap;
+      rig.rigWingLeft.rotation.y = 0.18 + flap;
+      rig.rigWingRight.rotation.z = wingSweepZ;
+      rig.rigWingLeft.rotation.z = -wingSweepZ;
+
+      // Floating Little Moon charm gentle bob + starlet shimmer
+      rig.moonCharm.group.position.y = 1.18 + Math.sin(elapsed * 2.1 + 0.6) * 0.04 * motionScale;
+      rig.moonCharm.group.rotation.y = Math.sin(elapsed * 1.1) * 0.18 * motionScale;
+      rig.moonCharm.starMesh.rotation.z = elapsed * 0.9 * motionScale;
+
+      // Smooth fade for compact header vs full welcome stage
+      const targetStageAlpha = isCompact ? 0 : 1;
+      groundHaloMat.opacity = THREE.MathUtils.lerp(groundHaloMat.opacity, 0.92 * targetStageAlpha, 0.1);
+      orbitRingMat.opacity = THREE.MathUtils.lerp(orbitRingMat.opacity, 0.65 * targetStageAlpha, 0.1);
+      secondaryOrbitMat.opacity = THREE.MathUtils.lerp(secondaryOrbitMat.opacity, 0.34 * targetStageAlpha, 0.1);
+      starMaterial.opacity = THREE.MathUtils.lerp(starMaterial.opacity, 0.95 * targetStageAlpha, 0.1);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, isCompact ? 0.06 : 0.12, 0.1);
+
+      // Orbital star nodes & ground halo pulse
+      if (orbitRingMat.opacity > 0.01) {
+        const t1 = elapsed * 0.42;
+        const t2 = elapsed * 0.42 + Math.PI * 0.72;
+        const t3 = elapsed * 0.42 + Math.PI * 1.42;
+        const p1 = orbitCurve.getPoint((t1 / (Math.PI * 2)) % 1);
+        const p2 = orbitCurve.getPoint((t2 / (Math.PI * 2)) % 1);
+        const p3 = orbitCurve.getPoint((t3 / (Math.PI * 2)) % 1);
+        starNode1.position.set(p1.x, 0, p1.y);
+        starNode2.position.set(p2.x, 0, p2.y);
+        starNode3.position.set(p3.x, 0, p3.y);
+
+        secondaryRing.rotation.z = elapsed * 0.15 * motionScale;
+
+        const haloPulse = 1.0 + Math.sin(elapsed * 2.2) * 0.04;
+        groundHalo.scale.set(haloPulse, haloPulse, 1.0);
+      }
 
       renderer.render(scene, camera);
+
+      // Capture live 3D companion snapshot for message avatars on first render
+      if (!window.__COMPANION_3D_LIVE_SNAPSHOT_V3__) {
+        try {
+          const liveUrl = renderer.domElement.toDataURL('image/png');
+          if (liveUrl && liveUrl.length > 500) {
+            window.__COMPANION_3D_LIVE_SNAPSHOT_V3__ = liveUrl;
+            try {
+              localStorage.setItem('companion_3d_avatar_v3_live', liveUrl);
+            } catch {
+              // ignore
+            }
+            window.dispatchEvent(
+              new CustomEvent('companion-avatar-updated', { detail: liveUrl })
+            );
+          }
+        } catch {
+          // ignore
+        }
+      }
     };
 
     animate();
 
-    // 7. Resize handling
+    // 7. Resize handling (including smooth container height transitions)
     const handleResize = () => {
       if (!container) return;
       const newW = container.clientWidth || 320;
       const newH = container.clientHeight || 320;
-      camera.aspect = newW / newH;
+      const newAspect = newW / newH;
+      camera.aspect = newAspect;
+      if (!compactRef.current) {
+        camera.position.z = newAspect < 1.35 ? 5.15 + (1.35 - newAspect) * 2.4 : 5.15;
+      }
       camera.updateProjectionMatrix();
       renderer.setSize(newW, newH);
     };
 
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    resizeObserver?.observe(container);
     window.addEventListener('resize', handleResize);
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
       domElement.removeEventListener('mousedown', onPointerDown);
       domElement.removeEventListener('touchstart', onPointerDown);
+      domElement.removeEventListener('mouseleave', onPointerLeave);
       window.removeEventListener('mousemove', onPointerMove);
       window.removeEventListener('touchmove', onPointerMove);
       window.removeEventListener('mouseup', onPointerUp);
@@ -484,6 +494,18 @@ const CompanionScene = ({
       if (renderer.domElement && renderer.domElement.parentNode) {
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
+
+      rig.dispose();
+      groundHaloGeo.dispose();
+      groundHaloTex.dispose();
+      groundHaloMat.dispose();
+      orbitRingGeo.dispose();
+      orbitRingMat.dispose();
+      secondaryOrbitGeo.dispose();
+      secondaryOrbitMat.dispose();
+      starTexture.dispose();
+      starMaterial.dispose();
+      envTarget.dispose();
       renderer.dispose();
     };
   }, [interactive]);
@@ -491,9 +513,8 @@ const CompanionScene = ({
   return (
     <div
       ref={mountRef}
-      className={styles.canvasContainer}
-      style={{ height }}
-      onClick={onModelClick}
+      className={`${styles.canvasContainer} ${compact ? styles.compactCanvas : ''}`}
+      style={{ width, height }}
       role="region"
       aria-label="3D AI Companion Brother"
     />

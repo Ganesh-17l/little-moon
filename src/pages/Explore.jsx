@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Check, Sparkles, ChevronLeft } from 'lucide-react';
 import CompanionScene from '../components/Companion3D/CompanionScene';
+import LiquidGlassButton from '../components/LiquidGlassButton/LiquidGlassButton';
+import { useCompanion } from '../context/CompanionContext';
 import styles from './Explore.module.css';
 
 const EXPRESSION_LIST = [
@@ -21,20 +25,41 @@ const ANIMATION_LIST = [
 ];
 
 const Explore = () => {
+  const navigate = useNavigate();
+  const { setExpression, setAnimation } = useCompanion();
   const [activeExpr, setActiveExpr] = useState('neutral');
   const [activeAnim, setActiveAnim] = useState('floatIdle');
+  const [appliedLive, setAppliedLive] = useState(false);
+
+  const handleApplyToLiveCompanion = () => {
+    setExpression(activeExpr);
+    setAnimation(activeAnim);
+    setAppliedLive(true);
+    setTimeout(() => setAppliedLive(false), 2200);
+  };
 
   return (
     <div className={`${styles.container} animate-apple-in`}>
+      <div className={styles.topNavRow}>
+        <LiquidGlassButton
+          size="xs"
+          shader={false}
+          icon={<ChevronLeft size={15} />}
+          label="Back to Chat"
+          showDivider={false}
+          onClick={() => navigate('/')}
+        />
+      </div>
+
       <header className={styles.topHeader}>
-        <span className={styles.headerDate}>Interactive Rig</span>
+        <span className={styles.headerDate}>Interactive Rig Preview</span>
         <h1 className={styles.mainTitle}>Companion Studio</h1>
         <p className={styles.subtitle}>
-          Interactive 3D character engine with real-time physics, conformal eyes, and motion dynamics.
+          Preview and test 3D character physics, conformal eye expressions, and motion dynamics. Changes here are isolated to the preview stage unless explicitly applied to the active companion.
         </p>
       </header>
 
-      {/* 3D Viewport */}
+      {/* 3D Viewport Card */}
       <section className={styles.viewportCard}>
         <CompanionScene
           expression={activeExpr}
@@ -44,6 +69,15 @@ const Explore = () => {
         />
         <div className={styles.viewportFooter}>
           <span className={styles.footerHint}>Drag horizontally to rotate 360°</span>
+          <LiquidGlassButton
+            size="xs"
+            theme={appliedLive ? 'mint-jade' : 'sapphire-mist'}
+            icon={appliedLive ? <Check size={14} /> : <Sparkles size={14} />}
+            label={appliedLive ? 'Applied to Live Companion' : 'Apply to Live Companion'}
+            showDivider={false}
+            onClick={handleApplyToLiveCompanion}
+            title="Set current preview on active companion"
+          />
         </div>
       </section>
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, User, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import LiquidGlassButton from './LiquidGlassButton/LiquidGlassButton';
 import styles from './AuthGate.module.css';
 
 const AuthGate = ({ children }) => {
@@ -66,6 +67,13 @@ const AuthGate = ({ children }) => {
 
   return (
     <div className={styles.gateContainer}>
+      {/* Ambient sky-blue optical glow washes */}
+      <div className="app-ambient-backdrop" aria-hidden="true">
+        <div className="app-ambient-orb-top" />
+        <div className="app-ambient-orb-mid" />
+        <div className="app-ambient-orb-bottom" />
+      </div>
+
       <div className={`${styles.loginCard} animate-apple-in`}>
         {/* Editorial Header */}
         <header className={styles.header}>
@@ -76,7 +84,7 @@ const AuthGate = ({ children }) => {
           </p>
         </header>
 
-        {/* Apple Segmented Switch */}
+        {/* Segmented Switch */}
         <div className={styles.segmentedControl}>
           <button
             type="button"
@@ -167,41 +175,42 @@ const AuthGate = ({ children }) => {
             <span className={styles.chipLabel}>Quick fill ID:</span>
             <button
               type="button"
-              className={styles.chip}
+              className={`${styles.chip} ${identifier === 'sister' ? styles.chipSelected : ''}`}
               onClick={() => handleQuickFill('sister')}
             >
               sister
             </button>
             <button
               type="button"
-              className={styles.chip}
+              className={`${styles.chip} ${identifier === 'brother' ? styles.chipSelected : ''}`}
               onClick={() => handleQuickFill('brother')}
             >
               brother
             </button>
             <button
               type="button"
-              className={styles.chip}
+              className={`${styles.chip} ${identifier === 'admin' ? styles.chipSelected : ''}`}
               onClick={() => handleQuickFill('admin')}
             >
               admin
             </button>
           </div>
 
-          <button
-            type="submit"
-            className={styles.submitButton}
-            disabled={submitting}
-          >
-            <span>
-              {submitting
-                ? 'Connecting…'
-                : mode === 'signin'
-                ? 'Sign In to Little Moon'
-                : 'Create My Account'}
-            </span>
-            <ArrowRight size={16} />
-          </button>
+          <div className={styles.submitWrapper}>
+            <LiquidGlassButton
+              type="submit"
+              size="md"
+              fullWidth
+              disabled={submitting}
+              label={
+                submitting
+                  ? 'Connecting…'
+                  : mode === 'signin'
+                    ? 'Sign In to Little Moon'
+                    : 'Create My Account'
+              }
+            />
+          </div>
         </form>
 
         <div className={styles.securityFooter}>
