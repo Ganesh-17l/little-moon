@@ -1,13 +1,10 @@
 {
-  "name": "2027 — App Under Way",
-  "short_name": "App 2027",
-  "description": "New Year 2027 — App Under Way. A fresh chapter is in progress.",
+  "name": "New Year 2027 — A Surprise",
+  "short_name": "2027",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#060A14",
-  "theme_color": "#060A14",
+  "background_color": "#0E091E",
+  "theme_color": "#0E091E",
   "icons": [
     {
       "src": "./favicon.svg",

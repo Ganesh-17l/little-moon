@@ -1,5 +1,19 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource/cinzel/latin-400.css';
+import '@fontsource/cinzel/latin-500.css';
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/fraunces/latin-300.css';
+import '@fontsource/fraunces/latin-400.css';
+import '@fontsource/fraunces/latin-500.css';
+import '@fontsource/fraunces/latin-300-italic.css';
+import '@fontsource/fraunces/latin-400-italic.css';
+import '@fontsource/fraunces/latin-500-italic.css';
+import '@fontsource/plus-jakarta-sans/latin-300.css';
+import '@fontsource/plus-jakarta-sans/latin-400.css';
+import '@fontsource/plus-jakarta-sans/latin-500.css';
+import '@fontsource/plus-jakarta-sans/latin-600.css';
+import '@fontsource/great-vibes/latin-400.css';
 import App from './App.jsx';
 import './index.css';
 

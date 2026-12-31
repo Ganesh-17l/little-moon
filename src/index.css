@@ -1,28 +1,30 @@
 :root {
-  /* Dark Architectural Liquid-Glass Palette */
-  --bg-obsidian: #060a14;
-  --bg-slate: #0b1224;
-  --bg-sapphire: #0f1a33;
+  /* Rich Twilight Purple, Plum-Rose & Golden-Dusk Palette */
+  --sky-night: #0b0718;
+  --sky-violet: #1a1033;
+  --sky-plum: #3d1f4d;
+  --sky-rose: #9b4a6e;
+  --sky-peach: #e8966c;
 
-  --text-primary: #f4f7fb;
-  --text-secondary: #8fa3bf;
-  --text-muted: rgba(143, 163, 191, 0.68);
+  --ink-primary: #faf2ee;
+  --ink-secondary: rgba(250, 242, 238, 0.78);
+  --ink-muted: rgba(250, 242, 238, 0.56);
 
-  --accent-ice: #7dd3fc;
-  --accent-ice-rgb: 125, 211, 252;
-  --accent-gold: #f5d08a;
-  --accent-gold-rgb: 245, 208, 138;
+  --accent-gold: #f6d2a2;
+  --accent-gold-rgb: 246, 210, 162;
+  --accent-blush: #f3b6cf;
+  --accent-blush-rgb: 243, 182, 207;
+  --accent-rose-rgb: 180, 87, 122;
 
-  --glass-bg: rgba(15, 26, 51, 0.48);
-  --glass-bg-elevated: rgba(20, 34, 64, 0.56);
-  --glass-border: rgba(244, 247, 251, 0.11);
-  --glass-highlight: rgba(244, 247, 251, 0.28);
+  --hairline: rgba(250, 242, 238, 0.16);
 
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-editorial: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-script: 'Great Vibes', cursive;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
   color-scheme: dark;
 }
 
@@ -32,35 +34,45 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0718;
 }
 
 html {
-  background-color: var(--bg-obsidian);
   -webkit-text-size-adjust: 100%;
-  overflow-x: hidden;
 }
 
 body {
-  min-height: 100vh;
-  min-height: 100svh;
-  background: radial-gradient(
-      ellipse 90% 65% at 50% 10%,
-      rgba(22, 38, 74, 0.9) 0%,
-      var(--bg-slate) 48%,
-      var(--bg-obsidian) 100%
-    ),
-    var(--bg-obsidian);
-  color: var(--text-primary);
+  color: var(--ink-primary);
   font-family: var(--font-sans);
+  font-weight: 400;
   line-height: 1.5;
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-#root {
-  min-height: 100vh;
-  min-height: 100svh;
+button {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 1.5px solid rgba(var(--accent-gold-rgb), 0.85);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

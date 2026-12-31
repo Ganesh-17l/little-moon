@@ -1,0 +1,519 @@
+.scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100svh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  animation: fadeInSky 0.85s var(--ease-editorial) both;
+}
+
+@keyframes fadeInSky {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.skyBackdrop {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, #04050e 0%, #0b0c20 56%, #18122c 100%);
+  z-index: 0;
+}
+
+.skyCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.horizonRidge {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(50px, 8.5vh, 92px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.moonSvg {
+  position: fixed;
+  top: max(54px, calc(env(safe-area-inset-top, 16px) + 40px));
+  right: max(18px, calc(env(safe-area-inset-right, 16px) + 10px));
+  width: clamp(60px, 14vw, 90px);
+  height: clamp(60px, 14vw, 90px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Tiny glowing distant lantern star beside the crescent moon on Beat C */
+.distantLantern {
+  position: fixed;
+  top: 17%;
+  left: 36%;
+  width: 5.5px;
+  height: 7.5px;
+  border-radius: 50% 50% 42% 42%;
+  background: radial-gradient(circle, #fff8dc 0%, #ffd278 52%, #e69244 100%);
+  box-shadow: 0 0 11px 2.5px rgba(255, 212, 128, 0.54), 0 0 24px 6px rgba(242, 162, 82, 0.2);
+  pointer-events: none;
+  z-index: 2;
+  animation: distantBob 5.2s ease-in-out infinite alternate;
+}
+
+@media (min-width: 641px) {
+  .distantLantern {
+    top: 19%;
+    left: 42%;
+  }
+}
+
+@keyframes distantBob {
+  from { transform: translate(-50%, 0); opacity: 0.78; }
+  to { transform: translate(-50%, -5px); opacity: 1; }
+}
+
+.topRight {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  right: max(14px, env(safe-area-inset-right, 14px));
+  z-index: 12;
+}
+
+.soundBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(250, 242, 238, 0.72);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.soundBtn:hover {
+  color: #faf2ee;
+}
+
+.soundBtn:focus-visible {
+  outline: 1.5px solid rgba(246, 210, 162, 0.75);
+  outline-offset: 2px;
+}
+
+/* ==================== Beat A — Quiet Wish & Waiting Lantern ==================== */
+.wishStage {
+  position: relative;
+  z-index: 5;
+  width: min(92vw, 480px);
+  padding: max(42px, calc(env(safe-area-inset-top, 20px) + 34px)) 16px
+    max(68px, calc(env(safe-area-inset-bottom, 16px) + 52px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: quietArrive 0.9s var(--ease-editorial) both;
+  transition: opacity 0.5s ease, filter 0.5s ease;
+}
+
+.wishDissolve {
+  opacity: 0;
+  filter: blur(6px);
+}
+
+@keyframes quietArrive {
+  from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+.wishPrompt {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.65rem, 6.4vw, 2.45rem);
+  line-height: 1.2;
+  color: #faf2ee;
+  margin-bottom: clamp(10px, 1.8vh, 18px);
+}
+
+.hoverLanternWrap {
+  width: clamp(150px, 34vw, 178px);
+  height: clamp(178px, 40vw, 210px);
+  margin: clamp(2px, 1vh, 10px) 0 clamp(8px, 1.8vh, 16px);
+  animation: lanternHover 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes lanternHover {
+  from { transform: translateY(4px) rotate(-1.2deg); }
+  to { transform: translateY(-6px) rotate(1.2deg); }
+}
+
+.lanternSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.flameBreath {
+  transform-origin: 80px 128px;
+  animation: flameFlicker 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes flameFlicker {
+  from { opacity: 0.82; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1.08); }
+}
+
+.wishForm {
+  width: min(100%, 290px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(18px, 3vh, 26px);
+}
+
+.wishInput {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(250, 242, 238, 0.22);
+  padding: 9px 4px;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 400;
+  color: #faf2ee;
+  caret-color: #f6d2a2;
+  outline: none;
+  transition: border-color 0.28s ease;
+}
+
+.wishInput::placeholder {
+  color: rgba(250, 242, 238, 0.38);
+}
+
+.wishInput:focus {
+  border-bottom-color: rgba(246, 210, 162, 0.78);
+}
+
+.releaseBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  background: rgba(250, 242, 238, 0.05);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(250, 242, 238, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.34);
+  color: #faf2ee;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease;
+}
+
+.releaseBtn:hover {
+  background: rgba(250, 242, 238, 0.09);
+  border-color: rgba(246, 210, 162, 0.44);
+}
+
+.releaseBtn:focus-visible,
+.endLink:focus-visible {
+  outline: 1.5px solid rgba(246, 210, 162, 0.78);
+  outline-offset: 2px;
+}
+
+.releaseArrow {
+  color: #f6d2a2;
+  transition: transform 0.22s var(--ease-editorial);
+}
+
+.releaseBtn:hover .releaseArrow {
+  transform: translateY(-2px);
+}
+
+/* ==================== Beat B — Ascending Lantern ==================== */
+.ascentLayer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.ascentLantern {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 160px;
+  height: 190px;
+  transform: translate(50vw, 56vh) translate(-50%, -50%) scale(1);
+  will-change: transform, opacity;
+}
+
+.floatingWish {
+  position: fixed;
+  top: 0;
+  left: 0;
+  max-width: min(82vw, 310px);
+  text-align: center;
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: clamp(1.05rem, 4vw, 1.32rem);
+  color: rgba(255, 242, 212, 0.88);
+  text-shadow: 0 2px 16px rgba(4, 5, 14, 0.88);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ==================== Beat C — Film-Grade Final End Section ==================== */
+.endStage {
+  position: relative;
+  z-index: 5;
+  width: min(94vw, 720px);
+  padding: 0 14px;
+  margin-top: clamp(-36px, -4vh, -18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* 0.0s — Prelude whisper */
+.endPrelude {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.34em;
+  color: rgba(250, 242, 238, 0.56);
+  opacity: 0;
+  animation: preludeDrift 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0s forwards;
+}
+
+@keyframes preludeDrift {
+  from {
+    opacity: 0;
+    letter-spacing: 0.44em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.34em;
+  }
+}
+
+/* 0.55s — 36px expanding champagne hairline */
+.endRule {
+  width: 36px;
+  height: 1px;
+  background: #f6d2a2;
+  opacity: 0.72;
+  margin: clamp(16px, 2.5vh, 22px) 0 clamp(22px, 3.4vh, 30px);
+  transform-origin: center;
+  transform: scaleX(0);
+  animation: ruleDraw 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+}
+
+@keyframes ruleDraw {
+  from { transform: scaleX(0); opacity: 0.25; }
+  to { transform: scaleX(1); opacity: 0.72; }
+}
+
+/* 1.0s & 1.85s — Exact clean 2-line poetic hero statement */
+.endHero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 0.8vh, 8px);
+  margin-bottom: clamp(24px, 3.8vh, 34px);
+}
+
+.endLine1 {
+  display: block;
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  font-size: clamp(1.22rem, 5.25vw, 2.95rem);
+  line-height: 1.24;
+  color: #faf2ee;
+  white-space: nowrap;
+}
+
+.endLine2 {
+  display: block;
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.68rem, 6.9vw, 3.3rem);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.wordMask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  margin-right: 0.22em;
+  padding-bottom: 0.1em;
+}
+
+.wordMask:last-child {
+  margin-right: 0;
+}
+
+.wordRise1 {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(110%);
+  animation: maskedWordReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 1000ms) forwards;
+}
+
+/* Italic ivory -> champagne ink + ONE single whisper-soft gold sheen sweep */
+.wordRise2 {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(110%);
+  background: linear-gradient(
+    115deg,
+    #faf2ee 0%,
+    #f6d2a2 36%,
+    #fff7e2 49%,
+    #f6d2a2 62%,
+    #faf2ee 100%
+  );
+  background-size: 240% 100%;
+  background-position: 115% 0%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    maskedWordReveal 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 1850ms) forwards,
+    singleGoldSheen 1.45s cubic-bezier(0.22, 1, 0.36, 1) 2.55s forwards;
+}
+
+@keyframes maskedWordReveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(110%);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0%);
+  }
+}
+
+@keyframes singleGoldSheen {
+  0% { background-position: 115% 0%; }
+  100% { background-position: 10% 0%; }
+}
+
+/* 3.1s — Quiet signature date + optional wish whisper */
+.endDate {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  color: rgba(250, 242, 238, 0.46);
+  font-variant-numeric: lining-nums tabular-nums;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: quietSettle 0.9s var(--ease-editorial) 3.1s forwards;
+}
+
+.endWishEcho {
+  margin-top: clamp(12px, 2vh, 16px);
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 15.5px;
+  font-weight: 400;
+  color: rgba(246, 210, 162, 0.72);
+  max-width: min(84vw, 340px);
+  opacity: 0;
+  transform: translateY(6px);
+  animation: quietSettle 0.9s var(--ease-editorial) 3.25s forwards;
+}
+
+@keyframes quietSettle {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 3.9s — Discreet bare links centered well above bottom-left Preview chip */
+.endNav {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(58px, calc(env(safe-area-inset-bottom, 12px) + 50px));
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  animation: navArrive 0.85s var(--ease-editorial) 3.9s forwards;
+}
+
+@keyframes navArrive {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.endLink {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(250, 242, 238, 0.56);
+  padding: 5px 4px;
+  cursor: pointer;
+  transition: color 0.22s ease;
+}
+
+.endLink:hover {
+  color: #faf2ee;
+}
+
+.endDot {
+  color: rgba(250, 242, 238, 0.24);
+  font-size: 12px;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .wishStage,
+  .hoverLanternWrap,
+  .flameBreath,
+  .distantLantern,
+  .endPrelude,
+  .endRule,
+  .wordRise1,
+  .wordRise2,
+  .endDate,
+  .endWishEcho,
+  .endNav {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  .endNav {
+    transform: translateX(-50%) !important;
+  }
+}

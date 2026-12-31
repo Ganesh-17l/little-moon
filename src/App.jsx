@@ -1,365 +1,410 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SURPRISE_CONFIG } from './config/surpriseConfig';
+import {
+  disposeAudio,
+  playCountdownTick,
+  playGardenTransition,
+  playMidnightBell,
+  playNotificationChime,
+  playUnmuteAck,
+  setAudioMuted,
+  unlockAudio,
+} from './utils/chimeAudio';
+import CountdownScene from './components/CountdownScene';
+import AmbientCanvas from './components/AmbientCanvas';
+import CountdownStage from './components/CountdownStage';
+import NotificationStage from './components/NotificationStage';
+import LetterScene from './components/LetterScene';
+import FloatingFlowerGarden from './components/FloatingFlowerGarden';
+import FinaleScene from './components/FinaleScene';
+import PreviewBar from './components/PreviewBar';
 import styles from './App.module.css';
 
-const TARGET_ISO = '2027-01-01T00:00:00+05:30';
-const TARGET_MS = Date.parse(TARGET_ISO);
+const TARGET_MS = Date.parse(SURPRISE_CONFIG.targetIso);
+const VALID_PREVIEWS = ['notification', 'letter', 'garden', 'finale', 'end'];
 
-function isPreviewLiveQuery() {
-  if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).get('preview') === 'live';
+function getPreviewStage() {
+  if (typeof window === 'undefined') return null;
+  const param = new URLSearchParams(window.location.search).get('preview');
+  return VALID_PREVIEWS.includes(param) ? param : null;
 }
 
-function getCountdownSnapshot(nowMs, forceLive) {
-  if (forceLive || nowMs >= TARGET_MS) {
-    return {
-      isLive: true,
-      days: 0,
-      hours: 0,
-      minutes: 0,
-      seconds: 0,
-    };
+function shouldShowPreviewControls() {
+  if (SURPRISE_CONFIG.showPreviewControls === true) return true;
+  if (import.meta.env.DEV) return true;
+  if (typeof window !== 'undefined') {
+    return new URLSearchParams(window.location.search).get('debug') === '1';
   }
+  return false;
+}
 
+function getCountdownSnapshot(nowMs) {
   const totalSeconds = Math.max(0, Math.floor((TARGET_MS - nowMs) / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  return { isLive: false, days, hours, minutes, seconds };
+  return {
+    isComplete: nowMs >= TARGET_MS,
+    days: Math.floor(totalSeconds / 86400),
+    hours: Math.floor((totalSeconds % 86400) / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
+  };
 }
 
-function padTwo(value) {
-  return String(value).padStart(2, '0');
+function secondsToCountdown(totalSeconds) {
+  const clamped = Math.max(0, totalSeconds);
+  return {
+    isComplete: clamped === 0,
+    days: Math.floor(clamped / 86400),
+    hours: Math.floor((clamped % 86400) / 3600),
+    minutes: Math.floor((clamped % 3600) / 60),
+    seconds: clamped % 60,
+  };
 }
 
-function createAmbientDust(width, height) {
-  const count = Math.min(64, Math.max(28, Math.floor((width * height) / 22000)));
-  const palette = [
-    '244, 247, 251', // alabaster
-    '125, 211, 252', // ice-blue
-    '245, 208, 138', // champagne-gold
-  ];
+export default function App() {
+  const previewStage = useMemo(() => getPreviewStage(), []);
+  const showPreview = useMemo(() => shouldShowPreviewControls(), []);
 
-  return Array.from({ length: count }, (_, idx) => {
-    const color = idx % 7 === 0 ? palette[2] : idx % 3 === 0 ? palette[1] : palette[0];
-    return {
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 0.7 + Math.random() * 1.45,
-      vx: (Math.random() - 0.5) * 0.14,
-      vy: -(0.06 + Math.random() * 0.18),
-      baseAlpha: 0.16 + Math.random() * 0.36,
-      phase: Math.random() * Math.PI * 2,
-      twinkleSpeed: 0.35 + Math.random() * 0.65,
-      color,
-    };
+  const [stage, setStage] = useState(() => {
+    if (previewStage === 'end') return 'finale';
+    if (previewStage) return previewStage;
+    return Date.now() >= TARGET_MS ? 'notification' : 'countdown';
   });
-}
+  const [finaleStartAtEnd, setFinaleStartAtEnd] = useState(previewStage === 'end');
+  const [finaleKey, setFinaleKey] = useState(0);
 
-function createBurstParticles(width, height) {
-  const originX = width * 0.5;
-  const originY = height * 0.42;
-  const count = 96;
-  const palette = [
-    '245, 208, 138', // champagne-gold
-    '244, 247, 251', // alabaster
-    '125, 211, 252', // ice-blue
-  ];
-
-  return Array.from({ length: count }, (_, idx) => {
-    const angle = (Math.PI * 2 * idx) / count + (Math.random() - 0.5) * 0.24;
-    const speed = 1.6 + Math.random() * 5.2;
-    const maxLife = 85 + Math.random() * 75;
-    return {
-      x: originX,
-      y: originY,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 1.15,
-      r: 1.1 + Math.random() * 2.2,
-      life: maxLife,
-      maxLife,
-      color: palette[idx % palette.length],
-    };
-  });
-}
-
-function App() {
-  const forceLive = useMemo(() => isPreviewLiveQuery(), []);
-  const [countdown, setCountdown] = useState(() => getCountdownSnapshot(Date.now(), forceLive));
+  const [countdown, setCountdown] = useState(() => getCountdownSnapshot(Date.now()));
+  const [simulatedRemaining, setSimulatedRemaining] = useState(null);
+  const [burstTrigger, setBurstTrigger] = useState(0);
+  const [replayKey, setReplayKey] = useState(0);
+  const [isTransitioningToGarden, setIsTransitioningToGarden] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
-  const canvasRef = useRef(null);
-  const burstQueuedRef = useRef(false);
-  const burstFiredRef = useRef(false);
+  const midnightFiredRef = useRef(false);
+  const soundEnabledRef = useRef(false);
+  const simIntervalRef = useRef(null);
+  const gardenTransitionRef = useRef(null);
+  const notifSoundTimerRef = useRef(null);
 
-  // Subscribe to prefers-reduced-motion changes
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const handleChange = (event) => setPrefersReducedMotion(event.matches);
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', handleChange);
-      return () => mediaQuery.removeEventListener('change', handleChange);
+  const stopSimulation = useCallback(() => {
+    if (simIntervalRef.current !== null) {
+      window.clearInterval(simIntervalRef.current);
+      simIntervalRef.current = null;
     }
-    mediaQuery.addListener(handleChange);
-    return () => mediaQuery.removeListener(handleChange);
+    setSimulatedRemaining(null);
   }, []);
 
-  // Countdown tick aligned with wall clock (prevents drift)
-  useEffect(() => {
-    if (forceLive) return undefined;
+  const clearGardenTransition = useCallback(() => {
+    if (gardenTransitionRef.current !== null) {
+      window.clearTimeout(gardenTransitionRef.current);
+      gardenTransitionRef.current = null;
+    }
+    setIsTransitioningToGarden(false);
+  }, []);
 
-    const tick = () => {
-      const next = getCountdownSnapshot(Date.now(), false);
+  const clearNotifSoundTimer = useCallback(() => {
+    if (notifSoundTimerRef.current !== null) {
+      window.clearTimeout(notifSoundTimerRef.current);
+      notifSoundTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (simIntervalRef.current !== null) {
+        window.clearInterval(simIntervalRef.current);
+        simIntervalRef.current = null;
+      }
+      if (gardenTransitionRef.current !== null) {
+        window.clearTimeout(gardenTransitionRef.current);
+        gardenTransitionRef.current = null;
+      }
+      clearNotifSoundTimer();
+      disposeAudio();
+    };
+  }, [clearNotifSoundTimer]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handleChange = (event) => setPrefersReducedMotion(event.matches);
+
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', handleChange);
+      return () => mq.removeEventListener('change', handleChange);
+    }
+    mq.addListener(handleChange);
+    return () => mq.removeListener(handleChange);
+  }, []);
+
+  const triggerMidnightCelebration = useCallback(
+    (forceReplay = false) => {
+      if (midnightFiredRef.current && !forceReplay) return;
+      midnightFiredRef.current = true;
+      setBurstTrigger((c) => c + 1);
+      clearNotifSoundTimer();
+
+      if (soundEnabledRef.current) {
+        playMidnightBell();
+        notifSoundTimerRef.current = window.setTimeout(() => {
+          if (soundEnabledRef.current) playNotificationChime();
+          notifSoundTimerRef.current = null;
+        }, 260);
+      }
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([35, 25, 50]);
+      }
+    },
+    [clearNotifSoundTimer]
+  );
+
+  const enterNotification = useCallback(
+    (forceReplay = false) => {
+      stopSimulation();
+      clearGardenTransition();
+      clearNotifSoundTimer();
+      setStage('notification');
+      if (forceReplay) {
+        setReplayKey((k) => k + 1);
+      }
+      triggerMidnightCelebration(forceReplay);
+    },
+    [stopSimulation, clearGardenTransition, clearNotifSoundTimer, triggerMidnightCelebration]
+  );
+
+  // Live countdown loop (paused while simulatedRemaining is active)
+  useEffect(() => {
+    if (stage !== 'countdown' || simulatedRemaining !== null) return undefined;
+
+    const tick = (playTick = false) => {
+      const next = getCountdownSnapshot(Date.now());
       setCountdown(next);
-      return next.isLive;
+      if (next.isComplete) {
+        setStage('notification');
+        triggerMidnightCelebration(false);
+        return true;
+      }
+      if (playTick && soundEnabledRef.current) {
+        const secsLeft = next.days * 86400 + next.hours * 3600 + next.minutes * 60 + next.seconds;
+        playCountdownTick(secsLeft <= 10 && secsLeft > 0);
+      }
+      return false;
     };
 
-    if (tick()) return undefined;
+    if (tick(false)) return undefined;
 
     const intervalId = window.setInterval(() => {
-      if (tick()) {
+      if (tick(true)) {
         window.clearInterval(intervalId);
       }
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [forceLive]);
+  }, [stage, simulatedRemaining, triggerMidnightCelebration]);
 
-  // Queue the one-shot celebratory burst when entering live state
   useEffect(() => {
-    if (countdown.isLive && !burstFiredRef.current && !prefersReducedMotion) {
-      burstQueuedRef.current = true;
-      burstFiredRef.current = true;
+    if (stage === 'notification' && !midnightFiredRef.current) {
+      triggerMidnightCelebration(false);
     }
-  }, [countdown.isLive, prefersReducedMotion]);
+  }, [stage, triggerMidnightCelebration]);
 
-  // Ambient dust/star motes + one-shot celebration burst on native HTML5 Canvas
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return undefined;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return undefined;
-
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let rafId = null;
-    let dust = [];
-    let burst = [];
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      dust = createAmbientDust(width, height);
-    };
-
-    const drawStaticFrame = () => {
-      ctx.clearRect(0, 0, width, height);
-      for (const mote of dust) {
-        ctx.beginPath();
-        ctx.arc(mote.x, mote.y, mote.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${mote.color}, ${mote.baseAlpha.toFixed(3)})`;
-        ctx.fill();
+  const handleToggleSound = useCallback(async () => {
+    if (!soundEnabledRef.current) {
+      const ok = await unlockAudio();
+      if (ok) {
+        setAudioMuted(false);
+        setSoundEnabled(true);
+        playUnmuteAck();
       }
-    };
+    } else {
+      setAudioMuted(true);
+      setSoundEnabled(false);
+    }
+  }, []);
 
-    resize();
+  const handleOpenSurprise = useCallback(async () => {
+    stopSimulation();
+    clearGardenTransition();
+    clearNotifSoundTimer();
+    if (soundEnabledRef.current) {
+      await unlockAudio();
+    }
+    setStage('letter');
+  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer]);
 
-    if (prefersReducedMotion) {
-      drawStaticFrame();
-      const handleReducedResize = () => {
-        resize();
-        drawStaticFrame();
-      };
-      window.addEventListener('resize', handleReducedResize);
-      return () => {
-        window.removeEventListener('resize', handleReducedResize);
-      };
+  const handleStartYear = useCallback(async () => {
+    stopSimulation();
+    clearGardenTransition();
+    clearNotifSoundTimer();
+    if (soundEnabledRef.current) {
+      await unlockAudio();
+      playGardenTransition();
+    }
+    if (prefersReducedMotion || stage === 'garden') {
+      setStage('garden');
+      return;
     }
 
-    let lastTime = performance.now();
+    // Dissolve parchment into golden sparks while crossfading into Stage 4 meadow
+    setIsTransitioningToGarden(true);
+    gardenTransitionRef.current = window.setTimeout(() => {
+      setStage('garden');
+      gardenTransitionRef.current = window.setTimeout(() => {
+        setIsTransitioningToGarden(false);
+        gardenTransitionRef.current = null;
+      }, 620);
+    }, 340);
+  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer, prefersReducedMotion, stage]);
 
-    const animate = (now) => {
-      const dt = Math.min(2.2, Math.max(0.5, (now - lastTime) / 16.667));
-      lastTime = now;
-      const elapsedSec = now * 0.001;
+  const handleEnterFinale = useCallback(() => {
+    stopSimulation();
+    clearGardenTransition();
+    clearNotifSoundTimer();
+    setFinaleStartAtEnd(false);
+    setFinaleKey((k) => k + 1);
+    setStage('finale');
+  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer]);
 
-      ctx.clearRect(0, 0, width, height);
+  const handleEnterEnd = useCallback(() => {
+    stopSimulation();
+    clearGardenTransition();
+    clearNotifSoundTimer();
+    setFinaleStartAtEnd(true);
+    setFinaleKey((k) => k + 1);
+    setStage('finale');
+  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer]);
 
-      // Slow ambient dust/star motes
-      for (const mote of dust) {
-        mote.x += mote.vx * dt;
-        mote.y += mote.vy * dt;
+  const handleReplayNotification = useCallback(() => {
+    enterNotification(true);
+  }, [enterNotification]);
 
-        if (mote.y < -12) {
-          mote.y = height + 12;
-          mote.x = Math.random() * width;
-        }
-        if (mote.x < -12) mote.x = width + 12;
-        if (mote.x > width + 12) mote.x = -12;
+  const handlePreviewCountdown = useCallback(() => {
+    stopSimulation();
+    clearGardenTransition();
+    setCountdown(getCountdownSnapshot(Date.now()));
+    setStage('countdown');
+  }, [stopSimulation, clearGardenTransition]);
 
-        const twinkle = 0.65 + 0.35 * Math.sin(elapsedSec * mote.twinkleSpeed + mote.phase);
-        const alpha = mote.baseAlpha * twinkle;
+  const handleTestThreeSeconds = useCallback(() => {
+    stopSimulation();
+    clearGardenTransition();
+    setStage('countdown');
+    setSimulatedRemaining(3);
+    if (soundEnabledRef.current) playCountdownTick(true);
 
-        ctx.beginPath();
-        ctx.arc(mote.x, mote.y, mote.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${mote.color}, ${alpha.toFixed(3)})`;
-        ctx.fill();
+    let remaining = 3;
+    simIntervalRef.current = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0) {
+        setSimulatedRemaining(remaining);
+        if (soundEnabledRef.current) playCountdownTick(true);
+      } else if (remaining === 0) {
+        setSimulatedRemaining(0);
+      } else {
+        window.clearInterval(simIntervalRef.current);
+        simIntervalRef.current = null;
+        setSimulatedRemaining(null);
+        setStage('notification');
+        setReplayKey((k) => k + 1);
+        triggerMidnightCelebration(true);
       }
+    }, 1000);
+  }, [stopSimulation, clearGardenTransition, triggerMidnightCelebration]);
 
-      // Trigger one-shot burst if queued
-      if (burstQueuedRef.current) {
-        burstQueuedRef.current = false;
-        burst = createBurstParticles(width, height);
-      }
-
-      // Render one-shot celebration particles until faded out
-      if (burst.length > 0) {
-        let writeIndex = 0;
-        for (let i = 0; i < burst.length; i += 1) {
-          const p = burst[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.vx *= Math.pow(0.972, dt);
-          p.vy = p.vy * Math.pow(0.972, dt) + 0.042 * dt;
-          p.life -= dt;
-
-          if (p.life > 0) {
-            const progress = p.life / p.maxLife;
-            const alpha = Math.pow(progress, 1.35) * 0.9;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * (0.55 + 0.45 * progress), 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${p.color}, ${alpha.toFixed(3)})`;
-            ctx.fill();
-            burst[writeIndex] = p;
-            writeIndex += 1;
-          }
-        }
-        burst.length = writeIndex;
-      }
-
-      rafId = window.requestAnimationFrame(animate);
-    };
-
-    window.addEventListener('resize', resize);
-    rafId = window.requestAnimationFrame(animate);
-
-    return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-    };
-  }, [prefersReducedMotion]);
-
-  const showDays = countdown.days > 0;
-  const tiles = showDays
-    ? [
-        { key: 'days', label: 'Days', value: padTwo(countdown.days) },
-        { key: 'hours', label: 'Hours', value: padTwo(countdown.hours) },
-        { key: 'minutes', label: 'Minutes', value: padTwo(countdown.minutes) },
-        { key: 'seconds', label: 'Seconds', value: padTwo(countdown.seconds) },
-      ]
-    : [
-        { key: 'hours', label: 'Hours', value: padTwo(countdown.hours) },
-        { key: 'minutes', label: 'Minutes', value: padTwo(countdown.minutes) },
-        { key: 'seconds', label: 'Seconds', value: padTwo(countdown.seconds) },
-      ];
+  const showCelestial = stage === 'countdown' || stage === 'notification';
+  const displayedCountdown =
+    simulatedRemaining !== null ? secondsToCountdown(simulatedRemaining) : countdown;
 
   return (
-    <div className={styles.page}>
-      {/* Ambient star/dust & one-shot celebration canvas */}
-      <canvas ref={canvasRef} className={styles.ambientCanvas} aria-hidden="true" />
-
-      {/* Architectural radial background glow */}
-      <div className={styles.backdropGlow} aria-hidden="true">
-        <div className={styles.haloPrimary} />
-        <div className={styles.haloAccent} />
-      </div>
-
-      <main className={styles.container}>
-        {/* Top Minimal Status Pill */}
-        <div className={styles.statusPill} role="status">
-          <span
-            className={`${styles.statusDot} ${countdown.isLive ? styles.statusDotLive : ''}`}
-            aria-hidden="true"
+    <div className={styles.appShell}>
+      {/* Stages 1 & 2: dedicated living celestial twilight sky (strictly separate from LetterScene!) */}
+      {showCelestial && (
+        <>
+          <CountdownScene
+            blurred={stage === 'notification'}
+            prefersReducedMotion={prefersReducedMotion}
           />
-          <span>APP UNDER WAY</span>
-        </div>
+          <AmbientCanvas
+            mood="twilight"
+            burstTrigger={burstTrigger}
+            prefersReducedMotion={prefersReducedMotion}
+            className={styles.ambientCanvas}
+          />
+        </>
+      )}
 
-        {/* Eyebrow & Hero Typography */}
-        <header className={styles.hero}>
-          <p className={styles.eyebrow}>REBUILDING FOR 2027</p>
+      {stage === 'countdown' && (
+        <CountdownStage
+          countdown={displayedCountdown}
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
+        />
+      )}
 
-          {countdown.isLive ? (
-            <h1 className={`${styles.title} ${styles.titleLive}`}>
-              Welcome to <span className={styles.yearAccent}>2027</span>
-            </h1>
-          ) : (
-            <h1 className={styles.title}>
-              New Year <span className={styles.yearAccent}>2027</span>
-            </h1>
-          )}
+      {stage === 'notification' && (
+        <NotificationStage key={replayKey} onOpen={handleOpenSurprise} />
+      )}
 
-          {countdown.isLive && (
-            <p className={`${styles.subtitle} ${styles.liveTransition}`}>
-              App Under Way — Something new is taking shape.
-            </p>
-          )}
-        </header>
+      {/* Stage 3: dedicated warm candlelit stationery desk + interactive wax-seal envelope */}
+      {stage === 'letter' && (
+        <LetterScene
+          soundEnabled={soundEnabled}
+          onEnterGarden={handleStartYear}
+          onReplayNotification={handleReplayNotification}
+          prefersReducedMotion={prefersReducedMotion}
+        />
+      )}
 
-        {/* Centerpiece: Frosted Countdown Tiles OR Live Status Pill */}
-        <section className={styles.stage} aria-live={countdown.isLive ? 'polite' : 'off'}>
-          {countdown.isLive ? (
-            <div className={`${styles.livePill} ${styles.liveTransition}`}>
-              <Sparkles size={16} strokeWidth={1.75} className={styles.liveIcon} aria-hidden="true" />
-              <span>Building in Progress · 2027</span>
-            </div>
-          ) : (
-            <>
-              <div
-                className={`${styles.countdownRow} ${showDays ? styles.rowFour : styles.rowThree}`}
-                role="timer"
-                aria-label="Countdown to New Year 2027 IST"
-              >
-                {tiles.map((tile, index) => (
-                  <React.Fragment key={tile.key}>
-                    <div className={styles.tile}>
-                      <span className={styles.digit}>{tile.value}</span>
-                      <span className={styles.unit}>{tile.label}</span>
-                    </div>
-                    {index < tiles.length - 1 && (
-                      <span className={styles.separator} aria-hidden="true">
-                        :
-                      </span>
-                    )}
-                  </React.Fragment>
-                ))}
-              </div>
-              <p className={styles.timezoneNote}>IST (UTC+5:30)</p>
-            </>
-          )}
-        </section>
+      {/* Stage 4: true edge-to-edge fullscreen Three.js sunset-to-starlight valley */}
+      {stage === 'garden' && (
+        <FloatingFlowerGarden
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
+          onReadNoteAgain={handleOpenSurprise}
+          onEnterFinale={handleEnterFinale}
+          prefersReducedMotion={prefersReducedMotion}
+        />
+      )}
 
-        {/* Supporting Line */}
-        {!countdown.isLive && (
-          <p className={styles.supportingLine}>
-            A fresh chapter is in progress. Checking back soon.
-          </p>
-        )}
-      </main>
+      {/* Stage 5: clean sky-lantern wish release & film-grade final end section */}
+      {stage === 'finale' && (
+        <FinaleScene
+          key={finaleKey}
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
+          onReadLetter={handleOpenSurprise}
+          onRevisitGarden={handleStartYear}
+          startAtEnd={finaleStartAtEnd}
+          prefersReducedMotion={prefersReducedMotion}
+        />
+      )}
 
-      <footer className={styles.footer}>© 2027</footer>
+      {/* Soft amber-plum dissolve veil bridging Stage 3 -> Stage 4 */}
+      <div
+        className={`${styles.duskVeil} ${isTransitioningToGarden ? styles.duskVeilVisible : ''}`}
+        aria-hidden="true"
+      />
+
+      {showPreview && (
+        <PreviewBar
+          currentStage={stage === 'finale' && finaleStartAtEnd ? 'end' : stage}
+          isSimulating={simulatedRemaining !== null}
+          onSelectCountdown={handlePreviewCountdown}
+          onTestThreeSeconds={handleTestThreeSeconds}
+          onSelectNotification={() => enterNotification(true)}
+          onSelectLetter={handleOpenSurprise}
+          onSelectGarden={handleStartYear}
+          onSelectFinale={handleEnterFinale}
+          onSelectEnd={handleEnterEnd}
+        />
+      )}
     </div>
   );
 }
-
-export default App;
