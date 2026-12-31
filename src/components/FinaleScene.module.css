@@ -116,7 +116,7 @@
   z-index: 5;
   width: min(92vw, 480px);
   padding: max(42px, calc(env(safe-area-inset-top, 20px) + 34px)) 16px
-    max(68px, calc(env(safe-area-inset-bottom, 16px) + 52px));
+    max(42px, calc(env(safe-area-inset-bottom, 16px) + 28px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -459,7 +459,7 @@
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: max(58px, calc(env(safe-area-inset-bottom, 12px) + 50px));
+  bottom: max(26px, calc(env(safe-area-inset-bottom, 12px) + 22px));
   display: inline-flex;
   align-items: center;
   gap: 12px;

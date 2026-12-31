@@ -36,3 +36,37 @@
 .duskVeilVisible {
   opacity: 1;
 }
+
+.notifToast {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, calc(env(safe-area-inset-bottom, 12px) + 18px));
+  transform: translateX(-50%);
+  max-width: min(88vw, 340px);
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: rgba(24, 14, 40, 0.88);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(246, 210, 162, 0.3);
+  color: #faf2ee;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: center;
+  z-index: 42;
+  pointer-events: none;
+  box-shadow: 0 10px 26px rgba(6, 4, 16, 0.52);
+  animation: toastIn 0.25s var(--ease-editorial) both;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notifToast {
+    animation: none;
+  }
+}

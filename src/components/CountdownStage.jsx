@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Bell, BellRing, Volume2, VolumeX } from 'lucide-react';
 import { SURPRISE_CONFIG } from '../config/surpriseConfig';
 import styles from './CountdownStage.module.css';
 
@@ -25,7 +25,14 @@ function DigitPair({ value }) {
   );
 }
 
-export default function CountdownStage({ countdown, soundEnabled, onToggleSound }) {
+export default function CountdownStage({
+  countdown,
+  soundEnabled,
+  onToggleSound,
+  isNative = false,
+  alertScheduled = false,
+  onEnableAlert,
+}) {
   const copy = SURPRISE_CONFIG.countdown;
   const showDays = countdown.days > 0;
 
@@ -44,19 +51,41 @@ export default function CountdownStage({ countdown, soundEnabled, onToggleSound 
 
   return (
     <div className={styles.stage}>
-      <button
-        type="button"
-        className={styles.soundToggle}
-        onClick={onToggleSound}
-        aria-label={soundEnabled ? 'Mute midnight chime' : 'Enable midnight chime'}
-        title={soundEnabled ? 'Sound on' : 'Sound off'}
-      >
-        {soundEnabled ? (
-          <Volume2 size={18} strokeWidth={1.5} aria-hidden="true" />
-        ) : (
-          <VolumeX size={18} strokeWidth={1.5} aria-hidden="true" />
+      <div className={styles.topRightControls}>
+        {isNative && onEnableAlert && (
+          <button
+            type="button"
+            className={`${styles.iconControl} ${alertScheduled ? styles.iconControlActive : ''}`}
+            onClick={onEnableAlert}
+            aria-label={
+              alertScheduled
+                ? 'Midnight notification scheduled'
+                : 'Enable midnight notification'
+            }
+            title={alertScheduled ? 'Midnight alert set' : 'Notify me at midnight'}
+          >
+            {alertScheduled ? (
+              <BellRing size={17} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Bell size={17} strokeWidth={1.5} aria-hidden="true" />
+            )}
+          </button>
         )}
-      </button>
+
+        <button
+          type="button"
+          className={styles.iconControl}
+          onClick={onToggleSound}
+          aria-label={soundEnabled ? 'Mute midnight chime' : 'Enable midnight chime'}
+          title={soundEnabled ? 'Sound on' : 'Sound off'}
+        >
+          {soundEnabled ? (
+            <Volume2 size={18} strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <VolumeX size={18} strokeWidth={1.5} aria-hidden="true" />
+          )}
+        </button>
+      </div>
 
       <main className={styles.stack}>
         <p className={styles.eyebrow}>{copy.eyebrow}</p>

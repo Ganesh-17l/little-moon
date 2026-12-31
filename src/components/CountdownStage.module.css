@@ -15,10 +15,17 @@
   overflow: hidden;
 }
 
-.soundToggle {
+.topRightControls {
   position: fixed;
   top: max(18px, env(safe-area-inset-top, 18px));
   right: max(18px, env(safe-area-inset-right, 18px));
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 12;
+}
+
+.iconControl {
   width: 38px;
   height: 38px;
   display: inline-flex;
@@ -26,12 +33,16 @@
   justify-content: center;
   color: var(--ink-primary);
   opacity: 0.78;
-  transition: opacity 0.22s ease;
-  z-index: 12;
+  transition: opacity 0.22s ease, color 0.22s ease;
 }
 
-.soundToggle:hover {
+.iconControl:hover {
   opacity: 1;
+}
+
+.iconControlActive {
+  color: #f6d2a2;
+  opacity: 0.96;
 }
 
 .stack {

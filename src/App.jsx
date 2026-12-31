@@ -10,6 +10,11 @@ import {
   setAudioMuted,
   unlockAudio,
 } from './utils/chimeAudio';
+import {
+  isNativeApp,
+  listenToNotificationTaps,
+  scheduleMidnightNotification,
+} from './utils/localNotifications';
 import CountdownScene from './components/CountdownScene';
 import AmbientCanvas from './components/AmbientCanvas';
 import CountdownStage from './components/CountdownStage';
@@ -17,26 +22,9 @@ import NotificationStage from './components/NotificationStage';
 import LetterScene from './components/LetterScene';
 import FloatingFlowerGarden from './components/FloatingFlowerGarden';
 import FinaleScene from './components/FinaleScene';
-import PreviewBar from './components/PreviewBar';
 import styles from './App.module.css';
 
 const TARGET_MS = Date.parse(SURPRISE_CONFIG.targetIso);
-const VALID_PREVIEWS = ['notification', 'letter', 'garden', 'finale', 'end'];
-
-function getPreviewStage() {
-  if (typeof window === 'undefined') return null;
-  const param = new URLSearchParams(window.location.search).get('preview');
-  return VALID_PREVIEWS.includes(param) ? param : null;
-}
-
-function shouldShowPreviewControls() {
-  if (SURPRISE_CONFIG.showPreviewControls === true) return true;
-  if (import.meta.env.DEV) return true;
-  if (typeof window !== 'undefined') {
-    return new URLSearchParams(window.location.search).get('debug') === '1';
-  }
-  return false;
-}
 
 function getCountdownSnapshot(nowMs) {
   const totalSeconds = Math.max(0, Math.floor((TARGET_MS - nowMs) / 1000));
@@ -49,35 +37,19 @@ function getCountdownSnapshot(nowMs) {
   };
 }
 
-function secondsToCountdown(totalSeconds) {
-  const clamped = Math.max(0, totalSeconds);
-  return {
-    isComplete: clamped === 0,
-    days: Math.floor(clamped / 86400),
-    hours: Math.floor((clamped % 86400) / 3600),
-    minutes: Math.floor((clamped % 3600) / 60),
-    seconds: clamped % 60,
-  };
-}
-
 export default function App() {
-  const previewStage = useMemo(() => getPreviewStage(), []);
-  const showPreview = useMemo(() => shouldShowPreviewControls(), []);
-
-  const [stage, setStage] = useState(() => {
-    if (previewStage === 'end') return 'finale';
-    if (previewStage) return previewStage;
-    return Date.now() >= TARGET_MS ? 'notification' : 'countdown';
-  });
-  const [finaleStartAtEnd, setFinaleStartAtEnd] = useState(previewStage === 'end');
-  const [finaleKey, setFinaleKey] = useState(0);
-
+  const [stage, setStage] = useState(() =>
+    Date.now() >= TARGET_MS ? 'notification' : 'countdown'
+  );
   const [countdown, setCountdown] = useState(() => getCountdownSnapshot(Date.now()));
-  const [simulatedRemaining, setSimulatedRemaining] = useState(null);
   const [burstTrigger, setBurstTrigger] = useState(0);
   const [replayKey, setReplayKey] = useState(0);
+  const [finaleKey, setFinaleKey] = useState(0);
   const [isTransitioningToGarden, setIsTransitioningToGarden] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [alertScheduled, setAlertScheduled] = useState(false);
+  const [notifToast, setNotifToast] = useState('');
+  const isNative = useMemo(() => isNativeApp(), []);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,20 +57,23 @@ export default function App() {
 
   const midnightFiredRef = useRef(false);
   const soundEnabledRef = useRef(false);
-  const simIntervalRef = useRef(null);
   const gardenTransitionRef = useRef(null);
   const notifSoundTimerRef = useRef(null);
+  const toastTimerRef = useRef(null);
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
 
-  const stopSimulation = useCallback(() => {
-    if (simIntervalRef.current !== null) {
-      window.clearInterval(simIntervalRef.current);
-      simIntervalRef.current = null;
+  const showToast = useCallback((message) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
     }
-    setSimulatedRemaining(null);
+    setNotifToast(message);
+    toastTimerRef.current = window.setTimeout(() => {
+      setNotifToast('');
+      toastTimerRef.current = null;
+    }, 3600);
   }, []);
 
   const clearGardenTransition = useCallback(() => {
@@ -118,15 +93,15 @@ export default function App() {
 
   useEffect(() => {
     return () => {
-      if (simIntervalRef.current !== null) {
-        window.clearInterval(simIntervalRef.current);
-        simIntervalRef.current = null;
-      }
       if (gardenTransitionRef.current !== null) {
         window.clearTimeout(gardenTransitionRef.current);
         gardenTransitionRef.current = null;
       }
       clearNotifSoundTimer();
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
       disposeAudio();
     };
   }, [clearNotifSoundTimer]);
@@ -167,7 +142,6 @@ export default function App() {
 
   const enterNotification = useCallback(
     (forceReplay = false) => {
-      stopSimulation();
       clearGardenTransition();
       clearNotifSoundTimer();
       setStage('notification');
@@ -176,12 +150,12 @@ export default function App() {
       }
       triggerMidnightCelebration(forceReplay);
     },
-    [stopSimulation, clearGardenTransition, clearNotifSoundTimer, triggerMidnightCelebration]
+    [clearGardenTransition, clearNotifSoundTimer, triggerMidnightCelebration]
   );
 
-  // Live countdown loop (paused while simulatedRemaining is active)
+  // Live countdown loop strictly tied to real Date.now() vs targetIso
   useEffect(() => {
-    if (stage !== 'countdown' || simulatedRemaining !== null) return undefined;
+    if (stage !== 'countdown') return undefined;
 
     const tick = (playTick = false) => {
       const next = getCountdownSnapshot(Date.now());
@@ -207,13 +181,40 @@ export default function App() {
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [stage, simulatedRemaining, triggerMidnightCelebration]);
+  }, [stage, triggerMidnightCelebration]);
 
   useEffect(() => {
     if (stage === 'notification' && !midnightFiredRef.current) {
       triggerMidnightCelebration(false);
     }
   }, [stage, triggerMidnightCelebration]);
+
+  // Open directly to Stage 2 when user taps the native Android/iOS midnight notification
+  useEffect(() => {
+    return listenToNotificationTaps(() => {
+      enterNotification(true);
+    });
+  }, [enterNotification]);
+
+  const handleScheduleMidnight = useCallback(async () => {
+    const res = await scheduleMidnightNotification({
+      targetIso: SURPRISE_CONFIG.targetIso,
+      title: SURPRISE_CONFIG.notification.title,
+      body: SURPRISE_CONFIG.notification.quote,
+    });
+    if (res.ok) {
+      setAlertScheduled(true);
+      showToast('Midnight alert set for 2027');
+    } else if (res.reason === 'native-only') {
+      showToast('Install APK to schedule on-device alerts');
+    } else if (res.reason === 'past') {
+      showToast('Midnight has already passed');
+    } else if (res.reason === 'denied') {
+      showToast('Notification permission denied');
+    } else {
+      showToast('Could not schedule alert');
+    }
+  }, [showToast]);
 
   const handleToggleSound = useCallback(async () => {
     if (!soundEnabledRef.current) {
@@ -230,17 +231,15 @@ export default function App() {
   }, []);
 
   const handleOpenSurprise = useCallback(async () => {
-    stopSimulation();
     clearGardenTransition();
     clearNotifSoundTimer();
     if (soundEnabledRef.current) {
       await unlockAudio();
     }
     setStage('letter');
-  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer]);
+  }, [clearGardenTransition, clearNotifSoundTimer]);
 
   const handleStartYear = useCallback(async () => {
-    stopSimulation();
     clearGardenTransition();
     clearNotifSoundTimer();
     if (soundEnabledRef.current) {
@@ -261,70 +260,24 @@ export default function App() {
         gardenTransitionRef.current = null;
       }, 620);
     }, 340);
-  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer, prefersReducedMotion, stage]);
+  }, [clearGardenTransition, clearNotifSoundTimer, prefersReducedMotion, stage]);
 
   const handleEnterFinale = useCallback(() => {
-    stopSimulation();
     clearGardenTransition();
     clearNotifSoundTimer();
-    setFinaleStartAtEnd(false);
     setFinaleKey((k) => k + 1);
     setStage('finale');
-  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer]);
-
-  const handleEnterEnd = useCallback(() => {
-    stopSimulation();
-    clearGardenTransition();
-    clearNotifSoundTimer();
-    setFinaleStartAtEnd(true);
-    setFinaleKey((k) => k + 1);
-    setStage('finale');
-  }, [stopSimulation, clearGardenTransition, clearNotifSoundTimer]);
+  }, [clearGardenTransition, clearNotifSoundTimer]);
 
   const handleReplayNotification = useCallback(() => {
     enterNotification(true);
   }, [enterNotification]);
 
-  const handlePreviewCountdown = useCallback(() => {
-    stopSimulation();
-    clearGardenTransition();
-    setCountdown(getCountdownSnapshot(Date.now()));
-    setStage('countdown');
-  }, [stopSimulation, clearGardenTransition]);
-
-  const handleTestThreeSeconds = useCallback(() => {
-    stopSimulation();
-    clearGardenTransition();
-    setStage('countdown');
-    setSimulatedRemaining(3);
-    if (soundEnabledRef.current) playCountdownTick(true);
-
-    let remaining = 3;
-    simIntervalRef.current = window.setInterval(() => {
-      remaining -= 1;
-      if (remaining > 0) {
-        setSimulatedRemaining(remaining);
-        if (soundEnabledRef.current) playCountdownTick(true);
-      } else if (remaining === 0) {
-        setSimulatedRemaining(0);
-      } else {
-        window.clearInterval(simIntervalRef.current);
-        simIntervalRef.current = null;
-        setSimulatedRemaining(null);
-        setStage('notification');
-        setReplayKey((k) => k + 1);
-        triggerMidnightCelebration(true);
-      }
-    }, 1000);
-  }, [stopSimulation, clearGardenTransition, triggerMidnightCelebration]);
-
   const showCelestial = stage === 'countdown' || stage === 'notification';
-  const displayedCountdown =
-    simulatedRemaining !== null ? secondsToCountdown(simulatedRemaining) : countdown;
 
   return (
     <div className={styles.appShell}>
-      {/* Stages 1 & 2: dedicated living celestial twilight sky (strictly separate from LetterScene!) */}
+      {/* Stages 1 & 2: dedicated living celestial twilight sky */}
       {showCelestial && (
         <>
           <CountdownScene
@@ -342,9 +295,12 @@ export default function App() {
 
       {stage === 'countdown' && (
         <CountdownStage
-          countdown={displayedCountdown}
+          countdown={countdown}
           soundEnabled={soundEnabled}
           onToggleSound={handleToggleSound}
+          isNative={isNative}
+          alertScheduled={alertScheduled}
+          onEnableAlert={handleScheduleMidnight}
         />
       )}
 
@@ -352,7 +308,7 @@ export default function App() {
         <NotificationStage key={replayKey} onOpen={handleOpenSurprise} />
       )}
 
-      {/* Stage 3: dedicated warm candlelit stationery desk + interactive wax-seal envelope */}
+      {/* Stage 3: dedicated warm candlelit stationery desk + 3-page letter */}
       {stage === 'letter' && (
         <LetterScene
           soundEnabled={soundEnabled}
@@ -381,7 +337,6 @@ export default function App() {
           onToggleSound={handleToggleSound}
           onReadLetter={handleOpenSurprise}
           onRevisitGarden={handleStartYear}
-          startAtEnd={finaleStartAtEnd}
           prefersReducedMotion={prefersReducedMotion}
         />
       )}
@@ -392,18 +347,10 @@ export default function App() {
         aria-hidden="true"
       />
 
-      {showPreview && (
-        <PreviewBar
-          currentStage={stage === 'finale' && finaleStartAtEnd ? 'end' : stage}
-          isSimulating={simulatedRemaining !== null}
-          onSelectCountdown={handlePreviewCountdown}
-          onTestThreeSeconds={handleTestThreeSeconds}
-          onSelectNotification={() => enterNotification(true)}
-          onSelectLetter={handleOpenSurprise}
-          onSelectGarden={handleStartYear}
-          onSelectFinale={handleEnterFinale}
-          onSelectEnd={handleEnterEnd}
-        />
+      {notifToast && (
+        <div className={styles.notifToast} role="status" aria-live="polite">
+          {notifToast}
+        </div>
       )}
     </div>
   );

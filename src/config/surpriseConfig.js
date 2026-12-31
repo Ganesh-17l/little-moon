@@ -6,9 +6,6 @@ export const SURPRISE_CONFIG = {
   // Explicitly anchored to IST (UTC+5:30) so midnight matches across every timezone
   targetIso: '2027-01-01T00:00:00+05:30',
 
-  // Flip to false before sharing the final link — ?debug=1 still unlocks it privately
-  showPreviewControls: true,
-
   // Real photorealistic flower atlas packed from public/flowers/*.png
   atlasDayPath: './flowers/atlas-day.png',
   atlasNightPath: './flowers/atlas-night.png',
@@ -92,7 +89,7 @@ export const SURPRISE_CONFIG = {
 
   finale: {
     wishPrompt: 'Leave a Wish for the Sky.',
-    inputPlaceholder: 'Write a wish for 2027 (optional)…',
+    inputPlaceholder: 'Write a wish for 2027 (Screenshot Me your wish)…',
     releaseLabel: 'Release Lantern',
     endPrelude: 'HAPPY NEW YEAR · 2027',
     endLine1: 'And forever, you will be loved',

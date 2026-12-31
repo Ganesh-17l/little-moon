@@ -7,14 +7,6 @@ import styles from './FinaleScene.module.css';
 const WISH_STORAGE_KEY = 'ny2027_saved_wish';
 const ASCENT_DURATION_MS = 4400;
 
-function readSavedWish() {
-  try {
-    return window.localStorage.getItem(WISH_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
 function saveWish(text) {
   try {
     if (text) window.localStorage.setItem(WISH_STORAGE_KEY, text);
@@ -115,12 +107,11 @@ export default function FinaleScene({
   onToggleSound,
   onReadLetter,
   onRevisitGarden,
-  startAtEnd = false,
   prefersReducedMotion = false,
 }) {
-  const [phase, setPhase] = useState(startAtEnd ? 'end' : 'wish');
+  const [phase, setPhase] = useState('wish');
   const [wishInput, setWishInput] = useState('');
-  const [savedWish, setSavedWish] = useState(() => (startAtEnd ? readSavedWish() : ''));
+  const [savedWish, setSavedWish] = useState('');
   const [releasingFade, setReleasingFade] = useState(false);
 
   const canvasRef = useRef(null);

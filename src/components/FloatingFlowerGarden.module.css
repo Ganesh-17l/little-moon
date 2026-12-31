@@ -167,7 +167,7 @@
 
 @media (max-width: 640px) {
   .bottomCaption {
-    padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 52px);
+    padding-bottom: max(22px, calc(env(safe-area-inset-bottom, 12px) + 18px));
   }
 }
 
