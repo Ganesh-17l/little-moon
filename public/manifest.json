@@ -1,31 +1,19 @@
 {
-  "name": "Little Moon",
-  "short_name": "Little Moon",
-  "description": "Little Moon - Pure Offline Application",
+  "name": "2027 — App Under Way",
+  "short_name": "App 2027",
+  "description": "New Year 2027 — App Under Way. A fresh chapter is in progress.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#E9F5FF",
-  "theme_color": "#1D8CF8",
+  "background_color": "#060A14",
+  "theme_color": "#060A14",
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }

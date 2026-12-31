@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F1A33" />
+      <stop offset="55%" stop-color="#0B1224" />
+      <stop offset="100%" stop-color="#060A14" />
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5D08A" stop-opacity="0.55" />
+      <stop offset="50%" stop-color="#7DD3FC" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#F4F7FB" stop-opacity="0.14" />
+    </linearGradient>
+    <linearGradient id="glyph" x1="16" y1="18" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5D08A" />
+      <stop offset="52%" stop-color="#F4F7FB" />
+      <stop offset="100%" stop-color="#7DD3FC" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.5" />
+  <path d="M48 12l1.15 3.35L52.5 16.5l-3.35 1.15L48 21l-1.15-3.35L43.5 16.5l3.35-1.15L48 12z" fill="#F5D08A" fill-opacity="0.92" />
+  <text x="30" y="42" text-anchor="middle" fill="url(#glyph)" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="29" font-weight="400" letter-spacing="-1">27</text>
+</svg>
