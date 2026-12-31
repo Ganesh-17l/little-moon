@@ -11,7 +11,7 @@ import {
   unlockAudio,
 } from './utils/chimeAudio';
 import {
-  isNativeApp,
+  isLocalNotificationsAvailable,
   listenToNotificationTaps,
   scheduleMidnightNotification,
 } from './utils/localNotifications';
@@ -49,7 +49,7 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [alertScheduled, setAlertScheduled] = useState(false);
   const [notifToast, setNotifToast] = useState('');
-  const isNative = useMemo(() => isNativeApp(), []);
+  const isNative = useMemo(() => isLocalNotificationsAvailable(), []);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -207,12 +207,16 @@ export default function App() {
       showToast('Midnight alert set for 2027');
     } else if (res.reason === 'native-only') {
       showToast('Install APK to schedule on-device alerts');
+    } else if (res.reason === 'plugin-missing') {
+      showToast('Update/rebuild APK with Gradle sync first');
     } else if (res.reason === 'past') {
       showToast('Midnight has already passed');
     } else if (res.reason === 'denied') {
-      showToast('Notification permission denied');
+      showToast('Enable notifications in Android Settings');
     } else {
-      showToast('Could not schedule alert');
+      showToast(
+        res.detail ? `Schedule error: ${res.detail}` : 'Could not schedule alert'
+      );
     }
   }, [showToast]);
 

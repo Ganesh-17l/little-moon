@@ -12,8 +12,16 @@ export function isNativeApp() {
   }
 }
 
+export function isLocalNotificationsAvailable() {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LocalNotifications');
+  } catch {
+    return false;
+  }
+}
+
 async function ensureChannel() {
-  if (!isNativeApp()) return;
+  if (!isLocalNotificationsAvailable()) return;
   try {
     if (Capacitor.getPlatform() !== 'android') return;
     await LocalNotifications.createChannel({
@@ -33,26 +41,29 @@ async function ensureChannel() {
 
 export async function requestNotificationPermission() {
   if (isNativeApp()) {
+    if (!Capacitor.isPluginAvailable('LocalNotifications')) {
+      return { status: 'plugin-missing' };
+    }
     try {
       const current = await LocalNotifications.checkPermissions();
-      if (current.display === 'granted') return 'granted';
+      if (current.display === 'granted') return { status: 'granted' };
       const req = await LocalNotifications.requestPermissions();
-      return req.display === 'granted' ? 'granted' : 'denied';
-    } catch {
-      return 'unsupported';
+      return { status: req.display === 'granted' ? 'granted' : 'denied' };
+    } catch (err) {
+      return { status: 'unsupported', detail: err?.message || String(err) };
     }
   }
 
   if (typeof window === 'undefined' || !('Notification' in window)) {
-    return 'unsupported';
+    return { status: 'unsupported' };
   }
   try {
-    if (window.Notification.permission === 'granted') return 'granted';
-    if (window.Notification.permission === 'denied') return 'denied';
+    if (window.Notification.permission === 'granted') return { status: 'granted' };
+    if (window.Notification.permission === 'denied') return { status: 'denied' };
     const result = await window.Notification.requestPermission();
-    return result === 'granted' ? 'granted' : 'denied';
-  } catch {
-    return 'unsupported';
+    return { status: result === 'granted' ? 'granted' : 'denied' };
+  } catch (err) {
+    return { status: 'unsupported', detail: err?.message || String(err) };
   }
 }
 
@@ -61,14 +72,18 @@ export async function scheduleMidnightNotification({ targetIso, title, body }) {
     return { ok: false, reason: 'native-only' };
   }
 
+  if (!Capacitor.isPluginAvailable('LocalNotifications')) {
+    return { ok: false, reason: 'plugin-missing' };
+  }
+
   const targetMs = Date.parse(targetIso);
   if (Number.isNaN(targetMs) || targetMs <= Date.now()) {
     return { ok: false, reason: 'past' };
   }
 
   const perm = await requestNotificationPermission();
-  if (perm !== 'granted') {
-    return { ok: false, reason: perm };
+  if (perm.status !== 'granted') {
+    return { ok: false, reason: perm.status, detail: perm.detail };
   }
 
   await ensureChannel();
@@ -96,13 +111,13 @@ export async function scheduleMidnightNotification({ targetIso, title, body }) {
       ],
     });
     return { ok: true, scheduledAt: new Date(targetMs).toISOString() };
-  } catch {
-    return { ok: false, reason: 'schedule-failed' };
+  } catch (err) {
+    return { ok: false, reason: 'schedule-failed', detail: err?.message || String(err) };
   }
 }
 
 export function listenToNotificationTaps(onTap) {
-  if (!isNativeApp()) return () => {};
+  if (!isLocalNotificationsAvailable()) return () => {};
 
   let disposed = false;
   let listenerHandle = null;
